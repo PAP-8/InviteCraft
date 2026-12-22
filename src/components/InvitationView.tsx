@@ -981,18 +981,6 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                       <p className="mt-2 text-sm opacity-80 leading-relaxed break-words">
                         {sections.dressCode.description}
                       </p>
-                      {sections.dressCode.paletteHints.length > 0 && (
-                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                          {sections.dressCode.paletteHints.map((hex, i) => (
-                            <span
-                              key={`${hex}-${i}`}
-                              title={hex}
-                              className="h-8 w-8 rounded-full border border-black/15 shadow-sm"
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
-                        </div>
-                      )}
                     </div>
                   )}
 
