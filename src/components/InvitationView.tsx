@@ -120,6 +120,18 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
         />
       )}
 
+      {/* Soft ambient drifting glow orbs for rich depth without external assets */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        <div
+          className="absolute -top-24 -left-24 h-72 w-72 rounded-full blur-3xl animate-ambient-drift"
+          style={{ backgroundColor: `${style.accentColor}26` }}
+        />
+        <div
+          className="absolute -bottom-28 -right-24 h-80 w-80 rounded-full blur-3xl animate-ambient-drift anim-delay-400"
+          style={{ backgroundColor: `${style.primaryColor}1A` }}
+        />
+      </div>
+
       {/* Optional subtle confetti animation (enabled by default on Vibrant Birthday) */}
       <ConfettiOverlay
         enabled={style.confettiEnabled}
@@ -152,7 +164,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
       <div className="relative z-20 mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
         {/* Outer decorative card frame tailored per theme */}
         <article
-          className={`w-full overflow-hidden ${
+          className={`w-full overflow-hidden animate-scale-in ${
             isMinimal
               ? 'border border-slate-300 bg-white/95 rounded-none'
               : isBirthday
@@ -181,17 +193,17 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     : 'flex flex-col items-center text-center'
                 }
               >
-                {/* Cover photo inside explicit aspect-ratio wrapper to avoid face cropping */}
-                {cover ? (
+                {/* Render cover photo only when uploaded — no empty placeholder box */}
+                {cover && (
                   <div
-                    className={
+                    className={`animate-scale-in ${
                       isEditorial
                         ? 'md:col-span-5 w-full max-w-sm mx-auto'
                         : 'w-full max-w-[340px] sm:max-w-md mx-auto mb-7'
-                    }
+                    }`}
                   >
                     <div
-                      className={`relative w-full aspect-[4/5] overflow-hidden shadow-md border ${
+                      className={`group relative w-full aspect-[4/5] overflow-hidden shadow-md border ${
                         isRoyal
                           ? 'rounded-t-[999px] rounded-b-2xl'
                           : isBirthday
@@ -205,35 +217,15 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                       <img
                         src={cover.url}
                         alt={cover.alt || `${content.honorees} invitation cover`}
-                        className={`h-full w-full ${coverFitClass} ${coverFocalClass} transition duration-500`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass} transition duration-700 group-hover:scale-[1.03]`}
                       />
                     </div>
-                  </div>
-                ) : (
-                  <div
-                    className={`${
-                      isEditorial ? 'md:col-span-5' : 'mb-7'
-                    } mx-auto flex aspect-[4/3] w-full max-w-[320px] flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center`}
-                    style={{
-                      borderColor: `${style.accentColor}88`,
-                      backgroundColor: `${style.primaryColor}0A`,
-                    }}
-                  >
-                    <span
-                      className={`${font.headingClass} text-3xl sm:text-4xl font-semibold`}
-                      style={{ color: style.primaryColor }}
-                    >
-                      {content.honorees.slice(0, 1) || 'I'}
-                    </span>
-                    <span className="mt-2 text-xs uppercase tracking-[0.2em] opacity-60">
-                      {EVENT_TYPE_LABELS[invite.eventType]}
-                    </span>
                   </div>
                 )}
 
                 <div className={isEditorial && cover ? 'md:col-span-7' : 'w-full max-w-2xl'}>
                   <span
-                    className="inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em]"
+                    className="inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] animate-fade-up"
                     style={{
                       backgroundColor: `${style.accentColor}20`,
                       color: style.primaryColor,
@@ -242,12 +234,12 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     {EVENT_TYPE_LABELS[invite.eventType]} Invitation
                   </span>
 
-                  <p className="mt-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] opacity-70 break-words">
+                  <p className="mt-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] opacity-70 break-words animate-fade-up anim-delay-75">
                     {content.title || 'You Are Invited'}
                   </p>
 
                   <h1
-                    className={`${font.headingClass} mt-3 text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] tracking-tight break-words`}
+                    className={`${font.headingClass} mt-3 text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] tracking-tight break-words animate-fade-up anim-delay-150`}
                     style={{ color: style.primaryColor }}
                   >
                     {content.honorees || 'Honoree Names'}
@@ -255,32 +247,34 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
 
                   {content.tagline && (
                     <p
-                      className={`${font.headingClass} mt-3 text-[clamp(1.05rem,2.6vw,1.4rem)] italic opacity-85 break-words`}
+                      className={`${font.headingClass} mt-3 text-[clamp(1.05rem,2.6vw,1.4rem)] italic opacity-85 break-words animate-fade-up anim-delay-225`}
                     >
                       {content.tagline}
                     </p>
                   )}
 
                   {!isEditorial && (
-                    <OrnamentDivider themeId={themeId} color={style.accentColor} />
+                    <div className="animate-fade-in anim-delay-300">
+                      <OrnamentDivider themeId={themeId} color={style.accentColor} />
+                    </div>
                   )}
 
                   {content.description && (
-                    <p className="mt-4 text-sm sm:text-base leading-relaxed opacity-80 break-words max-w-prose mx-auto md:mx-0">
+                    <p className="mt-4 text-sm sm:text-base leading-relaxed opacity-80 break-words max-w-prose mx-auto md:mx-0 animate-fade-up anim-delay-300">
                       {content.description}
                     </p>
                   )}
 
                   {/* Quick event meta pills */}
                   <div
-                    className={`mt-6 flex flex-wrap gap-2.5 ${
+                    className={`mt-6 flex flex-wrap gap-2.5 animate-fade-up anim-delay-400 ${
                       isEditorial && cover ? 'justify-center md:justify-start' : 'justify-center'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={handleAddToCalendar}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold text-white shadow-sm transition duration-200 hover:scale-[1.03] hover:opacity-95 active:scale-[0.98]"
                       style={{ backgroundColor: style.primaryColor }}
                     >
                       <CalendarPlus className="h-4 w-4 shrink-0" />
@@ -291,7 +285,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition duration-200 hover:scale-[1.03] hover:opacity-85 active:scale-[0.98]"
                         style={{
                           borderColor: `${style.primaryColor}88`,
                           color: style.primaryColor,
@@ -312,9 +306,9 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
               </header>
 
               {/* DATE, TIME & VENUE INFO GRID */}
-              <section className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <section className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-up anim-delay-300">
                 <div
-                  className="rounded-2xl border p-5 sm:p-6"
+                  className="card-lift rounded-2xl border p-5 sm:p-6"
                   style={{
                     borderColor: `${style.accentColor}4D`,
                     backgroundColor: `${style.backgroundColor}B8`,
@@ -338,7 +332,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                 </div>
 
                 <div
-                  className="rounded-2xl border p-5 sm:p-6"
+                  className="card-lift rounded-2xl border p-5 sm:p-6"
                   style={{
                     borderColor: `${style.accentColor}4D`,
                     backgroundColor: `${style.backgroundColor}B8`,
@@ -373,7 +367,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
 
               {/* COUNTDOWN TIMER */}
               {sections.showCountdown && (
-                <section className="mt-10 sm:mt-12 text-center">
+                <section className="mt-10 sm:mt-12 text-center animate-fade-up anim-delay-400">
                   <h2
                     className={`${font.headingClass} text-[clamp(1.4rem,3.5vw,2rem)] font-semibold mb-4`}
                     style={{ color: style.primaryColor }}
@@ -405,11 +399,14 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                       className="hidden sm:block absolute left-[110px] top-3 bottom-3 w-px"
                       style={{ backgroundColor: `${style.accentColor}66` }}
                     />
-                    {sections.schedule.map((item) => (
+                    {sections.schedule.map((item, idx) => (
                       <div
                         key={item.id}
-                        className="grid grid-cols-1 sm:grid-cols-[100px_1fr] gap-2 sm:gap-6 rounded-2xl border p-4 sm:p-5 bg-white/70"
-                        style={{ borderColor: `${style.accentColor}40` }}
+                        style={{
+                          borderColor: `${style.accentColor}40`,
+                          animationDelay: `${Math.min(idx * 90, 450)}ms`,
+                        }}
+                        className="card-lift animate-fade-up grid grid-cols-1 sm:grid-cols-[100px_1fr] gap-2 sm:gap-6 rounded-2xl border p-4 sm:p-5 bg-white/70"
                       >
                         <div
                           className="text-xs sm:text-sm font-bold uppercase tracking-wider sm:text-right pt-0.5"
@@ -444,7 +441,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                 >
                   {sections.showDressCode && (
                     <div
-                      className="rounded-2xl border p-6 text-center bg-white/70"
+                      className="card-lift animate-fade-up rounded-2xl border p-6 text-center bg-white/70"
                       style={{ borderColor: `${style.accentColor}4D` }}
                     >
                       <Palette
@@ -477,7 +474,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
 
                   {sections.showGiftNote && (
                     <div
-                      className="rounded-2xl border p-6 text-center bg-white/70"
+                      className="card-lift animate-fade-up anim-delay-150 rounded-2xl border p-6 text-center bg-white/70"
                       style={{ borderColor: `${style.accentColor}4D` }}
                     >
                       <Gift className="mx-auto h-5 w-5 mb-2.5" style={{ color: style.primaryColor }} />
@@ -580,14 +577,14 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-fade-in"
           onClick={() => setLightboxImage(null)}
         >
           <button
             type="button"
             aria-label="Close photo preview"
             onClick={() => setLightboxImage(null)}
-            className="absolute top-4 right-4 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            className="absolute top-4 right-4 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 hover:scale-105"
           >
             <X className="h-5 w-5" />
           </button>
@@ -595,7 +592,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
             src={lightboxImage.url}
             alt={lightboxImage.alt}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85dvh] max-w-full rounded-xl object-contain shadow-2xl"
+            className="max-h-[85dvh] max-w-full rounded-xl object-contain shadow-2xl animate-scale-in"
           />
         </div>
       )}

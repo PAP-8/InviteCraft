@@ -15,7 +15,7 @@ export function OrnamentDivider({ themeId, color, className = '' }: OrnamentDivi
     return (
       <div className={`flex items-center justify-center gap-3 my-6 ${className}`} aria-hidden="true">
         <span className="h-px w-12 sm:w-20" style={{ backgroundColor: `${color}80` }} />
-        <svg width="42" height="18" viewBox="0 0 42 18" fill="none">
+        <svg className="animate-soft-float" width="42" height="18" viewBox="0 0 42 18" fill="none">
           <path d="M21 1L25 9L21 17L17 9L21 1Z" stroke={color} strokeWidth="1.2" fill={`${color}30`} />
           <circle cx="9" cy="9" r="2.2" fill={color} />
           <circle cx="33" cy="9" r="2.2" fill={color} />

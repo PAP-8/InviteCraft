@@ -79,13 +79,14 @@ export function CountdownTimer({
 
   return (
     <div className="grid grid-cols-4 gap-2 sm:gap-3.5 max-w-md mx-auto">
-      {units.map((unit) => (
+      {units.map((unit, idx) => (
         <div
           key={unit.label}
-          className="flex flex-col items-center justify-center rounded-2xl border px-2 py-3 sm:py-4 backdrop-blur-sm"
+          className="card-lift animate-fade-up flex flex-col items-center justify-center rounded-2xl border px-2 py-3 sm:py-4 backdrop-blur-sm"
           style={{
             borderColor: `${accentColor}55`,
             backgroundColor: 'rgba(255,255,255,0.68)',
+            animationDelay: `${idx * 75}ms`,
           }}
         >
           <span
