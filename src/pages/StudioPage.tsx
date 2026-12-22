@@ -1,0 +1,1270 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Check,
+  CloudUpload,
+  Copy,
+  CopyPlus,
+  Download,
+  ExternalLink,
+  Eye,
+  FileJson,
+  Image as ImageIcon,
+  LayoutTemplate,
+  ListChecks,
+  Loader2,
+  Monitor,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Save,
+  Share2,
+  Smartphone,
+  Sparkles,
+  Tablet,
+  Trash2,
+  Type,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { InvitationView } from '../components/InvitationView';
+import { PhotoUploader } from '../components/PhotoUploader';
+import {
+  BACKGROUND_PATTERNS,
+  EVENT_TYPE_LABELS,
+  FONT_PAIRINGS,
+  THEME_LIST,
+  THEME_PRESETS,
+} from '../data/themes';
+import { isFirebaseConfigured } from '../services/firebase';
+import {
+  fetchInviteBySlug,
+  loadLocalInvites,
+  publishInvite,
+  uploadInviteImage,
+  upsertLocalInvite,
+} from '../services/inviteService';
+import type {
+  BackgroundPatternId,
+  EventType,
+  FontPairingId,
+  ImageAsset,
+  InviteConfig,
+  PreviewDevice,
+  ThemeId,
+} from '../types/invite';
+import { compressImageFile } from '../utils/imageCompression';
+import {
+  buildGuestShareUrl,
+  buildWhatsAppShareUrl,
+  ensureUniqueSlug,
+  generateId,
+  slugify,
+} from '../utils/slug';
+import { createBlankInvite, normalizeInviteConfig } from '../utils/validation';
+
+type StudioTab = 'theme' | 'details' | 'sections' | 'media' | 'style';
+
+const STUDIO_TABS: { id: StudioTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'theme', label: 'Theme', icon: Sparkles },
+  { id: 'details', label: 'Details', icon: Type },
+  { id: 'sections', label: 'Sections', icon: ListChecks },
+  { id: 'media', label: 'Photos', icon: ImageIcon },
+  { id: 'style', label: 'Style', icon: Palette },
+];
+
+const PREVIEW_FRAMES: {
+  id: PreviewDevice;
+  label: string;
+  widthLabel: string;
+  widthClass: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'mobile', label: 'Mobile', widthLabel: '375px', widthClass: 'w-[375px] max-w-full', icon: Smartphone },
+  { id: 'tablet', label: 'Tablet', widthLabel: '768px', widthClass: 'w-[768px] max-w-full', icon: Tablet },
+  { id: 'desktop', label: 'Desktop', widthLabel: '100%', widthClass: 'w-full', icon: Monitor },
+];
+
+/**
+ * Split-screen Builder Studio (`/studio` and `/edit/:slug`).
+ * - Desktop: collapsible left customization panel + right live preview frame.
+ * - Mobile: clean Edit / Preview mode switcher with 44px touch targets.
+ * - Includes explicit Mobile (375px), Tablet (768px), and Desktop (100%)
+ *   preview frames so responsive bugs are caught before publishing.
+ */
+export function StudioPage() {
+  const { slug: routeSlug } = useParams<{ slug?: string }>();
+  const navigate = useNavigate();
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [invite, setInvite] = useState<InviteConfig>(() => createBlankInvite('royal-wedding', 'wedding'));
+  const [loading, setLoading] = useState(Boolean(routeSlug));
+  const [activeTab, setActiveTab] = useState<StudioTab>('theme');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [slugInput, setSlugInput] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [galleryBusy, setGalleryBusy] = useState(false);
+  const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' | 'info' } | null>(null);
+
+  const showToast = (message: string, tone: 'success' | 'error' | 'info' = 'success') => {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3200);
+  };
+
+  useEffect(() => {
+    let active = true;
+    async function hydrate() {
+      if (!routeSlug) {
+        const all = loadLocalInvites();
+        const initial = all[0] ?? createBlankInvite('royal-wedding', 'wedding');
+        setInvite(initial);
+        setSlugInput(initial.slug);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      const found = await fetchInviteBySlug(routeSlug, false);
+      if (!active) return;
+      if (found) {
+        setInvite(found.invite);
+        setSlugInput(found.invite.slug);
+      } else {
+        const fresh = createBlankInvite('royal-wedding', 'wedding');
+        fresh.slug = slugify(routeSlug) || fresh.slug;
+        setInvite(fresh);
+        setSlugInput(fresh.slug);
+        showToast('Starting a new invitation for this URL.', 'info');
+      }
+      setLoading(false);
+    }
+    hydrate();
+    return () => {
+      active = false;
+    };
+  }, [routeSlug]);
+
+  const currentFrame = useMemo(
+    () => PREVIEW_FRAMES.find((f) => f.id === device) ?? PREVIEW_FRAMES[2],
+    [device]
+  );
+
+  const updateContent = <K extends keyof InviteConfig['content']>(
+    field: K,
+    value: InviteConfig['content'][K]
+  ) => {
+    setInvite((prev) => ({
+      ...prev,
+      content: { ...prev.content, [field]: value },
+    }));
+  };
+
+  const updateStyle = <K extends keyof InviteConfig['style']>(
+    field: K,
+    value: InviteConfig['style'][K]
+  ) => {
+    setInvite((prev) => ({
+      ...prev,
+      style: { ...prev.style, [field]: value },
+    }));
+  };
+
+  const updateSections = <K extends keyof InviteConfig['sections']>(
+    field: K,
+    value: InviteConfig['sections'][K]
+  ) => {
+    setInvite((prev) => ({
+      ...prev,
+      sections: { ...prev.sections, [field]: value },
+    }));
+  };
+
+  const applyThemePreset = (themeId: ThemeId) => {
+    const preset = THEME_PRESETS[themeId];
+    setInvite((prev) => ({
+      ...prev,
+      themeId,
+      style: {
+        ...preset.style,
+        // Preserve user's custom background music URL/toggle across theme switches.
+        musicUrl: prev.style.musicUrl,
+        musicEnabled: prev.style.musicEnabled,
+      },
+    }));
+    showToast(`Applied ${preset.name} theme`, 'info');
+  };
+
+  const handleSaveDraft = () => {
+    try {
+      const cleanSlug = slugify(slugInput) || invite.slug;
+      const toSave: InviteConfig = { ...invite, slug: cleanSlug, status: invite.status };
+      upsertLocalInvite(toSave);
+      setInvite(toSave);
+      setSlugInput(cleanSlug);
+      showToast('Draft saved to localStorage.');
+      if (routeSlug && routeSlug !== cleanSlug) {
+        navigate(`/edit/${cleanSlug}`, { replace: true });
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not save draft.', 'error');
+    }
+  };
+
+  const handlePublish = async () => {
+    setPublishing(true);
+    try {
+      const cleanSlug = slugify(slugInput) || ensureUniqueSlug(invite.content.honorees, []);
+      const toPublish: InviteConfig = { ...invite, slug: cleanSlug };
+      const res = await publishInvite(toPublish);
+      setInvite(res.invite);
+      setSlugInput(res.invite.slug);
+      showToast(
+        res.mode === 'firestore'
+          ? `Published to Firestore at /i/${res.invite.slug}`
+          : `Saved as published locally at /i/${res.invite.slug} (connect Firebase for cloud sync)`
+      );
+      if (routeSlug !== res.invite.slug) {
+        navigate(`/edit/${res.invite.slug}`, { replace: true });
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Publish failed.', 'error');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleDuplicate = () => {
+    const allSlugs = loadLocalInvites().map((i) => i.slug);
+    const nextSlug = ensureUniqueSlug(`${invite.slug}-copy`, allSlugs);
+    const copy: InviteConfig = {
+      ...invite,
+      id: generateId('inv'),
+      slug: nextSlug,
+      status: 'draft',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      content: { ...invite.content, honorees: `${invite.content.honorees} (Copy)` },
+    };
+    upsertLocalInvite(copy);
+    setInvite(copy);
+    setSlugInput(copy.slug);
+    navigate(`/edit/${copy.slug}`);
+    showToast(`Duplicated as /i/${copy.slug}`);
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(invite, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${invite.slug || 'invite'}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Exported JSON config.');
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const normalized = normalizeInviteConfig(parsed);
+      upsertLocalInvite(normalized);
+      setInvite(normalized);
+      setSlugInput(normalized.slug);
+      showToast(`Imported "${normalized.content.honorees}".`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Invalid JSON file.', 'error');
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = '';
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    const url = buildGuestShareUrl(slugify(slugInput) || invite.slug);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      showToast('Shareable guest link copied!');
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast(url, 'info');
+    }
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    setGalleryBusy(true);
+    try {
+      const added: ImageAsset[] = [];
+      for (const file of files.slice(0, 6)) {
+        const compressed = await compressImageFile(file, { maxDimension: 1000, quality: 0.78 });
+        const uploaded = await uploadInviteImage(
+          invite.slug,
+          compressed.blob,
+          compressed.dataUrl,
+          'gallery'
+        );
+        added.push({
+          url: uploaded.url,
+          alt: file.name.replace(/\.[^.]+$/, ''),
+          fit: 'cover',
+          focalPoint: 'center',
+          name: file.name,
+        });
+      }
+      setInvite((prev) => ({
+        ...prev,
+        sections: { ...prev.sections, showGallery: true },
+        media: { ...prev.media, gallery: [...prev.media.gallery, ...added] },
+      }));
+      showToast(`Added ${added.length} gallery photo${added.length > 1 ? 's' : ''}.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gallery upload failed.', 'error');
+    } finally {
+      setGalleryBusy(false);
+      if (galleryInputRef.current) galleryInputRef.current.value = '';
+    }
+  };
+
+  const addScheduleRow = () => {
+    updateSections('schedule', [
+      ...invite.sections.schedule,
+      { id: generateId('sch'), time: '07:00 PM', title: 'New Moment', location: '', note: '' },
+    ]);
+  };
+
+  const updateScheduleRow = (id: string, key: 'time' | 'title' | 'location' | 'note', value: string) => {
+    updateSections(
+      'schedule',
+      invite.sections.schedule.map((row) => (row.id === id ? { ...row, [key]: value } : row))
+    );
+  };
+
+  const removeScheduleRow = (id: string) => {
+    updateSections(
+      'schedule',
+      invite.sections.schedule.filter((row) => row.id !== id)
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-slate-50">
+        <Loader2 className="h-7 w-7 animate-spin text-slate-900" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-slate-100 text-slate-900 overflow-x-hidden">
+      {/* Top Studio Toolbar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100"
+              aria-label="Back to InviteCraft Home"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="hidden lg:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100"
+              title={sidebarOpen ? 'Collapse editor panel' : 'Expand editor panel'}
+              aria-label={sidebarOpen ? 'Collapse editor panel' : 'Expand editor panel'}
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm sm:text-base font-bold text-slate-900">
+                {invite.content.honorees || 'Untitled Invite'}
+              </h1>
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${
+                    invite.status === 'published' ? 'bg-emerald-500' : 'bg-amber-400'
+                  }`}
+                />
+                <span className="capitalize">{invite.status}</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline truncate">/i/{slugInput || invite.slug}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+            <Link
+              to={`/rsvp/${invite.slug}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0"
+              title="Open RSVP Dashboard"
+            >
+              <Users className="h-4 w-4" />
+              <span className="hidden md:inline">RSVPs</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleDuplicate}
+              className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0"
+              title="Duplicate invite"
+            >
+              <CopyPlus className="h-4 w-4" />
+              <span className="hidden xl:inline">Duplicate</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 shrink-0"
+            >
+              <Save className="h-4 w-4" />
+              <span className="hidden sm:inline">Save Draft</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={publishing}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 shrink-0"
+            >
+              {publishing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CloudUpload className="h-4 w-4" />
+              )}
+              <span>{isFirebaseConfigured ? 'Publish' : 'Publish Local'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Edit / Preview Switcher */}
+        <div className="grid grid-cols-2 border-t border-slate-200 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileView('edit')}
+            className={`min-h-[44px] inline-flex items-center justify-center gap-2 text-xs font-semibold transition ${
+              mobileView === 'edit'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white text-slate-600'
+            }`}
+          >
+            <LayoutTemplate className="h-4 w-4" /> Customize
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView('preview')}
+            className={`min-h-[44px] inline-flex items-center justify-center gap-2 text-xs font-semibold transition ${
+              mobileView === 'preview'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white text-slate-600'
+            }`}
+          >
+            <Eye className="h-4 w-4" /> Live Preview
+          </button>
+        </div>
+      </header>
+
+      {/* Main Split-Screen Body */}
+      <div className="flex flex-1 min-h-0">
+        {/* Left Collapsible Customization Panel */}
+        <aside
+          className={`${
+            mobileView === 'edit' ? 'flex' : 'hidden'
+          } lg:flex ${
+            sidebarOpen ? 'lg:w-[400px] xl:w-[420px]' : 'lg:hidden'
+          } w-full shrink-0 flex-col border-r border-slate-200 bg-white lg:h-[calc(100dvh-65px)] lg:sticky lg:top-[65px]`}
+        >
+          {/* Section Tabs */}
+          <nav className="grid grid-cols-5 border-b border-slate-200 bg-slate-50/70">
+            {STUDIO_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex min-h-[54px] flex-col items-center justify-center gap-1 text-[11px] font-semibold transition border-b-2 ${
+                    active
+                      ? 'border-slate-900 bg-white text-slate-900'
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Scrollable Editor Form Area */}
+          <div className="flex-1 overflow-y-auto studio-scroll p-4 sm:p-5 space-y-5">
+            {activeTab === 'theme' && (
+              <div className="space-y-5">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                    Event Type
+                  </label>
+                  <select
+                    value={invite.eventType}
+                    onChange={(e) =>
+                      setInvite((prev) => ({ ...prev, eventType: e.target.value as EventType }))
+                    }
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium"
+                  >
+                    {Object.entries(EVENT_TYPE_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2.5">
+                    Theme Presets
+                  </span>
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {THEME_LIST.map((preset) => {
+                      const active = invite.themeId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => applyThemePreset(preset.id)}
+                          className={`w-full rounded-2xl border p-3.5 text-left transition min-h-[44px] ${
+                            active
+                              ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
+                              : 'border-slate-200 bg-white hover:border-slate-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-slate-900">{preset.name}</span>
+                            <div className="flex items-center gap-1">
+                              {preset.swatches.map((hex) => (
+                                <span
+                                  key={hex}
+                                  className="h-4 w-4 rounded-full border border-black/15"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                          <p className="mt-0.5 text-xs font-medium text-slate-600">
+                            {preset.subtitle}
+                          </p>
+                          <p className="mt-1 text-[11px] text-slate-500 leading-snug">
+                            {preset.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Share & Slug box */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Custom URL Slug
+                    </label>
+                    <div className="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
+                      <span className="bg-slate-100 px-2.5 py-2.5 text-xs font-medium text-slate-500 border-r border-slate-200">
+                        /i/
+                      </span>
+                      <input
+                        type="text"
+                        value={slugInput}
+                        onChange={(e) => setSlugInput(slugify(e.target.value))}
+                        placeholder="rohan-ananya-wedding"
+                        className="w-full min-h-[44px] px-2.5 text-sm font-medium focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Host Edit Key (for RSVP Dashboard)
+                    </label>
+                    <input
+                      type="text"
+                      value={invite.editKey}
+                      onChange={(e) => setInvite((prev) => ({ ...prev, editKey: e.target.value }))}
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                      {copied ? 'Copied' : 'Copy Link'}
+                    </button>
+                    <a
+                      href={buildWhatsAppShareUrl({
+                        ...invite,
+                        slug: slugify(slugInput) || invite.slug,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <Share2 className="h-4 w-4" /> WhatsApp
+                    </a>
+                  </div>
+                </div>
+
+                {/* JSON Backup / Import */}
+                <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <FileJson className="h-4 w-4" /> JSON Config Backup
+                  </div>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept="application/json"
+                    onChange={handleImportJson}
+                    className="hidden"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportJson}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <Download className="h-4 w-4" /> Export JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => importInputRef.current?.click()}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <Upload className="h-4 w-4" /> Import JSON
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'details' && (
+              <div className="space-y-4">
+                <Field label="Event Title">
+                  <input
+                    type="text"
+                    value={invite.content.title}
+                    onChange={(e) => updateContent('title', e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </Field>
+                <Field label="Host / Couple / Honoree Names">
+                  <input
+                    type="text"
+                    value={invite.content.honorees}
+                    onChange={(e) => updateContent('honorees', e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </Field>
+                <Field label="Tagline">
+                  <input
+                    type="text"
+                    value={invite.content.tagline}
+                    onChange={(e) => updateContent('tagline', e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </Field>
+                <Field label="Welcome Message">
+                  <textarea
+                    rows={3}
+                    value={invite.content.description}
+                    onChange={(e) => updateContent('description', e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </Field>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Date">
+                    <input
+                      type="date"
+                      value={invite.content.date}
+                      onChange={(e) => updateContent('date', e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                    />
+                  </Field>
+                  <Field label="Timezone">
+                    <input
+                      type="text"
+                      value={invite.content.timezone}
+                      onChange={(e) => updateContent('timezone', e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                      placeholder="Asia/Kolkata"
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Start Time">
+                    <input
+                      type="time"
+                      value={invite.content.time}
+                      onChange={(e) => updateContent('time', e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                    />
+                  </Field>
+                  <Field label="End Time">
+                    <input
+                      type="time"
+                      value={invite.content.endTime}
+                      onChange={(e) => updateContent('endTime', e.target.value)}
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                    />
+                  </Field>
+                </div>
+                <Field label="Venue Name">
+                  <input
+                    type="text"
+                    value={invite.content.venueName}
+                    onChange={(e) => updateContent('venueName', e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </Field>
+                <Field label="Full Address">
+                  <textarea
+                    rows={2}
+                    value={invite.content.address}
+                    onChange={(e) => updateContent('address', e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </Field>
+                <Field label="Google Maps Link">
+                  <input
+                    type="url"
+                    value={invite.content.googleMapsUrl}
+                    onChange={(e) => updateContent('googleMapsUrl', e.target.value)}
+                    placeholder="https://maps.google.com/..."
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </Field>
+                <Field label="Host Contact (optional)">
+                  <input
+                    type="text"
+                    value={invite.content.hostContact}
+                    onChange={(e) => updateContent('hostContact', e.target.value)}
+                    placeholder="+91 98xxx xxxxx or email"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </Field>
+              </div>
+            )}
+
+            {activeTab === 'sections' && (
+              <div className="space-y-4">
+                <div className="space-y-2 rounded-2xl border border-slate-200 p-3.5 bg-slate-50/70">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                    Visible Sections
+                  </span>
+                  {(
+                    [
+                      ['showCountdown', 'Live Countdown Timer'],
+                      ['showSchedule', 'Schedule / Events Timeline'],
+                      ['showDressCode', 'Dress Code Card'],
+                      ['showGiftNote', 'Gift / Registry Note'],
+                      ['showGallery', 'Photo Gallery'],
+                      ['showRsvp', 'Guest RSVP Form'],
+                    ] as [keyof InviteConfig['sections'], string][]
+                  ).map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl bg-white px-3 border border-slate-200 cursor-pointer"
+                    >
+                      <span className="text-sm font-medium text-slate-800">{label}</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(invite.sections[key])}
+                        onChange={(e) => updateSections(key, e.target.checked)}
+                        className="h-5 w-5 accent-slate-900"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                {/* Schedule Items */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                      Schedule Timeline
+                    </span>
+                    <button
+                      type="button"
+                      onClick={addScheduleRow}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-900 px-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Item
+                    </button>
+                  </div>
+                  {invite.sections.schedule.map((row) => (
+                    <div
+                      key={row.id}
+                      className="rounded-xl border border-slate-200 bg-white p-3 space-y-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={row.time}
+                          onChange={(e) => updateScheduleRow(row.id, 'time', e.target.value)}
+                          placeholder="07:00 PM"
+                          className="w-28 min-h-[40px] rounded-lg border border-slate-300 px-2.5 text-xs font-semibold"
+                        />
+                        <input
+                          type="text"
+                          value={row.title}
+                          onChange={(e) => updateScheduleRow(row.id, 'title', e.target.value)}
+                          placeholder="Event title"
+                          className="flex-1 min-h-[40px] rounded-lg border border-slate-300 px-2.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Remove schedule item"
+                          onClick={() => removeScheduleRow(row.id)}
+                          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={row.location}
+                        onChange={(e) => updateScheduleRow(row.id, 'location', e.target.value)}
+                        placeholder="Location (optional)"
+                        className="w-full min-h-[38px] rounded-lg border border-slate-200 px-2.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={row.note}
+                        onChange={(e) => updateScheduleRow(row.id, 'note', e.target.value)}
+                        placeholder="Short note (optional)"
+                        className="w-full min-h-[38px] rounded-lg border border-slate-200 px-2.5 text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Dress Code */}
+                <div className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Dress Code
+                  </span>
+                  <input
+                    type="text"
+                    value={invite.sections.dressCode.title}
+                    onChange={(e) =>
+                      updateSections('dressCode', {
+                        ...invite.sections.dressCode,
+                        title: e.target.value,
+                      })
+                    }
+                    placeholder="Dress code title"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                  <textarea
+                    rows={2}
+                    value={invite.sections.dressCode.description}
+                    onChange={(e) =>
+                      updateSections('dressCode', {
+                        ...invite.sections.dressCode,
+                        description: e.target.value,
+                      })
+                    }
+                    placeholder="Attire suggestions..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+
+                {/* Gift / Registry Note */}
+                <div className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Gift / Registry Note
+                  </span>
+                  <input
+                    type="text"
+                    value={invite.sections.giftNote.title}
+                    onChange={(e) =>
+                      updateSections('giftNote', {
+                        ...invite.sections.giftNote,
+                        title: e.target.value,
+                      })
+                    }
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                  <textarea
+                    rows={2}
+                    value={invite.sections.giftNote.message}
+                    onChange={(e) =>
+                      updateSections('giftNote', {
+                        ...invite.sections.giftNote,
+                        message: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="url"
+                    value={invite.sections.giftNote.registryUrl}
+                    onChange={(e) =>
+                      updateSections('giftNote', {
+                        ...invite.sections.giftNote,
+                        registryUrl: e.target.value,
+                      })
+                    }
+                    placeholder="Registry link (optional)"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'media' && (
+              <div className="space-y-6">
+                <PhotoUploader
+                  slug={invite.slug}
+                  label="Cover Photo"
+                  helperText="Compressed automatically in your browser (JPG/PNG/WebP)."
+                  asset={invite.media.coverPhoto}
+                  onChange={(coverPhoto) =>
+                    setInvite((prev) => ({ ...prev, media: { ...prev.media, coverPhoto } }))
+                  }
+                />
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                      Gallery Photos ({invite.media.gallery.length})
+                    </span>
+                    <input
+                      ref={galleryInputRef}
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleGalleryUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={galleryBusy}
+                      onClick={() => galleryInputRef.current?.click()}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      {galleryBusy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" />
+                      )}
+                      Add Photos
+                    </button>
+                  </div>
+
+                  {invite.media.gallery.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+                      No gallery photos yet. Upload up to 6 photos per batch.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {invite.media.gallery.map((photo, idx) => (
+                        <div
+                          key={`${photo.name ?? 'gal'}-${idx}`}
+                          className="rounded-xl border border-slate-200 bg-white p-2 space-y-2"
+                        >
+                          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-slate-100">
+                            <img
+                              src={photo.url}
+                              alt={photo.alt}
+                              className={`h-full w-full ${
+                                photo.fit === 'contain' ? 'object-contain' : 'object-cover'
+                              } ${
+                                photo.focalPoint === 'top'
+                                  ? 'object-top'
+                                  : photo.focalPoint === 'bottom'
+                                    ? 'object-bottom'
+                                    : 'object-center'
+                              }`}
+                            />
+                            <button
+                              type="button"
+                              aria-label="Remove gallery photo"
+                              onClick={() =>
+                                setInvite((prev) => ({
+                                  ...prev,
+                                  media: {
+                                    ...prev.media,
+                                    gallery: prev.media.gallery.filter((_, i) => i !== idx),
+                                  },
+                                }))
+                              }
+                              className="absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white hover:bg-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <select
+                            value={photo.focalPoint}
+                            onChange={(e) =>
+                              setInvite((prev) => ({
+                                ...prev,
+                                media: {
+                                  ...prev.media,
+                                  gallery: prev.media.gallery.map((g, i) =>
+                                    i === idx
+                                      ? { ...g, focalPoint: e.target.value as ImageAsset['focalPoint'] }
+                                      : g
+                                  ),
+                                },
+                              }))
+                            }
+                            className="w-full min-h-[34px] rounded-lg border border-slate-200 px-2 text-[11px]"
+                          >
+                            <option value="top">Focus: Top</option>
+                            <option value="center">Focus: Center</option>
+                            <option value="bottom">Focus: Bottom</option>
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'style' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <ColorField
+                    label="Primary Color"
+                    value={invite.style.primaryColor}
+                    onChange={(v) => updateStyle('primaryColor', v)}
+                  />
+                  <ColorField
+                    label="Accent Color"
+                    value={invite.style.accentColor}
+                    onChange={(v) => updateStyle('accentColor', v)}
+                  />
+                  <ColorField
+                    label="Background"
+                    value={invite.style.backgroundColor}
+                    onChange={(v) => updateStyle('backgroundColor', v)}
+                  />
+                  <ColorField
+                    label="Body Text"
+                    value={invite.style.textColor}
+                    onChange={(v) => updateStyle('textColor', v)}
+                  />
+                </div>
+
+                <Field label="Font Pairing">
+                  <select
+                    value={invite.style.fontPairing}
+                    onChange={(e) => updateStyle('fontPairing', e.target.value as FontPairingId)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  >
+                    {Object.values(FONT_PAIRINGS).map((fp) => (
+                      <option key={fp.id} value={fp.id}>
+                        {fp.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label="Background Pattern">
+                  <select
+                    value={invite.style.pattern}
+                    onChange={(e) => updateStyle('pattern', e.target.value as BackgroundPatternId)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  >
+                    {BACKGROUND_PATTERNS.map((pat) => (
+                      <option key={pat.id} value={pat.id}>
+                        {pat.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label={`Pattern Overlay Intensity (${invite.style.overlayIntensity}%)`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={60}
+                    value={invite.style.overlayIntensity}
+                    onChange={(e) => updateStyle('overlayIntensity', Number(e.target.value))}
+                    className="w-full accent-slate-900 min-h-[44px]"
+                  />
+                </Field>
+
+                <label className="flex min-h-[44px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 cursor-pointer">
+                  <span className="text-sm font-medium text-slate-800">Celebration Confetti</span>
+                  <input
+                    type="checkbox"
+                    checked={invite.style.confettiEnabled}
+                    onChange={(e) => updateStyle('confettiEnabled', e.target.checked)}
+                    className="h-5 w-5 accent-slate-900"
+                  />
+                </label>
+
+                <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+                  <label className="flex min-h-[40px] items-center justify-between cursor-pointer">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                      Background Music
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={invite.style.musicEnabled}
+                      onChange={(e) => updateStyle('musicEnabled', e.target.checked)}
+                      className="h-5 w-5 accent-slate-900"
+                    />
+                  </label>
+                  <input
+                    type="url"
+                    value={invite.style.musicUrl}
+                    onChange={(e) => updateStyle('musicUrl', e.target.value)}
+                    placeholder="Direct MP3/OGG audio URL (https://...)"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Right Live Preview Stage */}
+        <section
+          className={`${
+            mobileView === 'preview' ? 'flex' : 'hidden'
+          } lg:flex flex-1 min-w-0 flex-col bg-slate-200/80`}
+        >
+          {/* Device Viewport Switcher Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/80 bg-white/90 px-3 sm:px-5 py-2 backdrop-blur-sm">
+            <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+              {PREVIEW_FRAMES.map((frame) => {
+                const Icon = frame.icon;
+                const active = device === frame.id;
+                return (
+                  <button
+                    key={frame.id}
+                    type="button"
+                    onClick={() => setDevice(frame.id)}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 sm:px-3 text-xs font-semibold transition ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="hidden sm:inline">{frame.label}</span>
+                    <span className="text-[10px] opacity-65">{frame.widthLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <Link
+              to={`/i/${slugify(slugInput) || invite.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleSaveDraft}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              Open Guest View <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {/* Preview Canvas */}
+          <div className="flex-1 overflow-auto p-3 sm:p-6 flex justify-center items-start">
+            <div
+              className={`${currentFrame.widthClass} transition-all duration-300 ${
+                device === 'desktop'
+                  ? 'rounded-2xl shadow-lg border border-slate-300/70'
+                  : 'rounded-[2rem] shadow-2xl border-[6px] border-slate-900 bg-white'
+              } overflow-hidden`}
+            >
+              {device !== 'desktop' && (
+                <div className="flex items-center justify-center bg-slate-900 py-1.5">
+                  <span className="h-1.5 w-16 rounded-full bg-slate-700" />
+                </div>
+              )}
+              <InvitationView invite={invite} isPreview />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Floating Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xl transition ${
+            toast.tone === 'error'
+              ? 'bg-rose-600'
+              : toast.tone === 'info'
+                ? 'bg-slate-900'
+                : 'bg-emerald-600'
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (hex: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+        {label}
+      </span>
+      <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-2">
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-7 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+        />
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full text-xs font-mono uppercase focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+}
