@@ -67,6 +67,14 @@ export const SAMPLE_INVITES: InviteConfig[] = [
       tagline: 'Two hearts, one timeless promise by Lake Pichola',
       description:
         'Together with our families, we warmly invite you to join us for an unforgettable weekend of laughter, sacred vows, and starlit celebration in Udaipur.',
+      eventDetails: {
+        groomName: 'Rohan Sharma',
+        brideName: 'Ananya Verma',
+        groomParents: 'Son of Mr. Rajesh Sharma & Mrs. Sunita Sharma',
+        brideParents: 'Daughter of Mr. Anil Verma & Mrs. Meera Verma',
+        muhurthamTime: 'Auspicious Muhurtham: 7:15 PM',
+        blessingsNote: 'With the blessings of our grandparents & beloved elders',
+      },
       date: futureDate(68),
       time: '18:30',
       endTime: '23:30',
@@ -169,6 +177,13 @@ export const SAMPLE_INVITES: InviteConfig[] = [
       tagline: 'Champagne toasts, skyline views, and a brand new chapter',
       description:
         'Come raise a glass with us as we celebrate our engagement with an intimate rooftop evening of jazz, artisan cocktails, and our favorite people.',
+      eventDetails: {
+        partnerOneName: 'Maya Nair',
+        partnerTwoName: 'Dev Kapoor',
+        partnerOneParents: 'Daughter of Mr. Sanjay Nair & Mrs. Kavita Nair',
+        partnerTwoParents: 'Son of Mr. Vikram Kapoor & Mrs. Ritu Kapoor',
+        ringCeremonyTime: 'Ring Exchange & Toasts: 8:30 PM',
+      },
       date: futureDate(34),
       time: '19:30',
       endTime: '23:00',
@@ -247,6 +262,12 @@ export const SAMPLE_INVITES: InviteConfig[] = [
       tagline: 'Good music, wood-fired pizza, neon lights & zero early bedtimes',
       description:
         'Aarav is officially leaving his twenties behind — let’s send them off properly with rooftop cocktails, vinyl DJ sets, and a cake way too big for the table.',
+      eventDetails: {
+        honoreeName: 'Aarav Kulkarni',
+        milestoneAge: '30th',
+        partyTheme: 'Sunset Disco & Vinyl',
+        hostedBy: 'Hosted with love by the Bengaluru Crew',
+      },
       date: futureDate(19),
       time: '18:00',
       endTime: '23:55',

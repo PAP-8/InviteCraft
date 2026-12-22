@@ -86,11 +86,41 @@ export interface GiftNoteSection {
   registryLabel: string;
 }
 
+export interface EventDetails {
+  // Wedding format
+  groomName?: string;
+  brideName?: string;
+  groomParents?: string;
+  brideParents?: string;
+  muhurthamTime?: string;
+  blessingsNote?: string;
+  // Engagement format
+  partnerOneName?: string;
+  partnerTwoName?: string;
+  partnerOneParents?: string;
+  partnerTwoParents?: string;
+  ringCeremonyTime?: string;
+  // Birthday format
+  honoreeName?: string;
+  milestoneAge?: string;
+  partyTheme?: string;
+  // Anniversary format
+  coupleNames?: string;
+  milestoneYears?: string;
+  weddingYear?: string;
+  // Shared host / celebration metadata
+  hostedBy?: string;
+  celebrationType?: string;
+  specialNote?: string;
+}
+
 export interface InviteContent {
   title: string;
   honorees: string;
   tagline: string;
   description: string;
+  /** Structured fields tailored to the selected event type (Wedding, Birthday, etc.). */
+  eventDetails?: EventDetails;
   /** ISO date string (YYYY-MM-DD). */
   date: string;
   /** 24-hour local event start time (HH:mm). */

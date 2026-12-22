@@ -39,6 +39,17 @@ export function createBlankInvite(
       tagline: 'An unforgettable evening filled with joy, music, and warm company',
       description:
         'We would love for you to be part of this special milestone. Please check the details below and share your RSVP so we can prepare a warm welcome.',
+      eventDetails:
+        eventType === 'wedding'
+          ? {
+              groomName: '',
+              brideName: '',
+              groomParents: '',
+              brideParents: '',
+              muhurthamTime: '',
+              blessingsNote: 'With the blessings of our elders & loved ones',
+            }
+          : {},
       date: dateStr,
       time: '18:30',
       endTime: '22:30',
@@ -116,7 +127,11 @@ export function normalizeInviteConfig(raw: unknown): InviteConfig {
     : 'wedding';
 
   const base = createBlankInvite(themeId, eventType);
-  const content = { ...base.content, ...(input.content ?? {}) };
+  const content = {
+    ...base.content,
+    ...(input.content ?? {}),
+    eventDetails: input.content?.eventDetails ? { ...input.content.eventDetails } : undefined,
+  };
   const slugCandidate = slugify(input.slug || `${content.honorees}-${content.title}`) || base.slug;
 
   return {

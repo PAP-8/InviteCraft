@@ -53,6 +53,7 @@ import {
 } from '../services/inviteService';
 import type {
   BackgroundPatternId,
+  EventDetails,
   EventType,
   FontPairingId,
   ImageAsset,
@@ -177,6 +178,45 @@ export function StudioPage() {
       ...prev,
       content: { ...prev.content, [field]: value },
     }));
+  };
+
+  /**
+   * Updates structured event-type details (Groom/Bride, Partners, Birthday Age, etc.)
+   * and keeps the main `honorees` headline synced automatically when names change.
+   */
+  const updateEventDetail = <K extends keyof EventDetails>(field: K, value: EventDetails[K]) => {
+    setInvite((prev) => {
+      const nextDetails: EventDetails = { ...(prev.content.eventDetails ?? {}), [field]: value };
+      let nextHonorees = prev.content.honorees;
+
+      if (prev.eventType === 'wedding' && (field === 'groomName' || field === 'brideName')) {
+        const g = (nextDetails.groomName ?? '').trim().split(/\s+/)[0] || '';
+        const b = (nextDetails.brideName ?? '').trim().split(/\s+/)[0] || '';
+        if (g || b) nextHonorees = [g, b].filter(Boolean).join(' & ');
+      } else if (
+        prev.eventType === 'engagement' &&
+        (field === 'partnerOneName' || field === 'partnerTwoName')
+      ) {
+        const p1 = (nextDetails.partnerOneName ?? '').trim().split(/\s+/)[0] || '';
+        const p2 = (nextDetails.partnerTwoName ?? '').trim().split(/\s+/)[0] || '';
+        if (p1 || p2) nextHonorees = [p1, p2].filter(Boolean).join(' & ');
+      } else if (
+        prev.eventType === 'birthday' &&
+        (field === 'honoreeName' || field === 'milestoneAge')
+      ) {
+        const name = (nextDetails.honoreeName ?? '').trim();
+        const age = (nextDetails.milestoneAge ?? '').trim();
+        if (name) nextHonorees = age ? `${name}'s ${age} Birthday` : name;
+      } else if (prev.eventType === 'anniversary' && field === 'coupleNames') {
+        const names = (nextDetails.coupleNames ?? '').trim();
+        if (names) nextHonorees = names;
+      }
+
+      return {
+        ...prev,
+        content: { ...prev.content, honorees: nextHonorees, eventDetails: nextDetails },
+      };
+    });
   };
 
   const updateStyle = <K extends keyof InviteConfig['style']>(
@@ -834,6 +874,252 @@ export function StudioPage() {
 
             {activeTab === 'details' && (
               <div className="space-y-4">
+                {/* Event-Type Specific Format Section */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      {EVENT_TYPE_LABELS[invite.eventType]} Format Details
+                    </span>
+                    <select
+                      aria-label="Event Type"
+                      value={invite.eventType}
+                      onChange={(e) =>
+                        setInvite((prev) => ({ ...prev, eventType: e.target.value as EventType }))
+                      }
+                      className="min-h-[34px] rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold"
+                    >
+                      {Object.entries(EVENT_TYPE_LABELS).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {invite.eventType === 'wedding' && (
+                    <div className="space-y-3">
+                      <Field label="Groom's Full Name">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.groomName ?? ''}
+                          onChange={(e) => updateEventDetail('groomName', e.target.value)}
+                          placeholder="e.g., Rohan Sharma"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Groom's Parents / Family">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.groomParents ?? ''}
+                          onChange={(e) => updateEventDetail('groomParents', e.target.value)}
+                          placeholder="Son of Mr. Rajesh Sharma & Mrs. Sunita Sharma"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Bride's Full Name">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.brideName ?? ''}
+                          onChange={(e) => updateEventDetail('brideName', e.target.value)}
+                          placeholder="e.g., Ananya Verma"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Bride's Parents / Family">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.brideParents ?? ''}
+                          onChange={(e) => updateEventDetail('brideParents', e.target.value)}
+                          placeholder="Daughter of Mr. Anil Verma & Mrs. Meera Verma"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Muhurtham / Ceremony Timing">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.muhurthamTime ?? ''}
+                          onChange={(e) => updateEventDetail('muhurthamTime', e.target.value)}
+                          placeholder="e.g., Auspicious Muhurtham: 7:15 PM"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Family Blessings Line">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.blessingsNote ?? ''}
+                          onChange={(e) => updateEventDetail('blessingsNote', e.target.value)}
+                          placeholder="With the blessings of our elders & grandparents"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                    </div>
+                  )}
+
+                  {invite.eventType === 'engagement' && (
+                    <div className="space-y-3">
+                      <Field label="Partner 1 Full Name">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.partnerOneName ?? ''}
+                          onChange={(e) => updateEventDetail('partnerOneName', e.target.value)}
+                          placeholder="e.g., Maya Nair"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Partner 1 Parents / Family">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.partnerOneParents ?? ''}
+                          onChange={(e) => updateEventDetail('partnerOneParents', e.target.value)}
+                          placeholder="Daughter of Mr. Sanjay Nair & Mrs. Kavita Nair"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Partner 2 Full Name">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.partnerTwoName ?? ''}
+                          onChange={(e) => updateEventDetail('partnerTwoName', e.target.value)}
+                          placeholder="e.g., Dev Kapoor"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Partner 2 Parents / Family">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.partnerTwoParents ?? ''}
+                          onChange={(e) => updateEventDetail('partnerTwoParents', e.target.value)}
+                          placeholder="Son of Mr. Vikram Kapoor & Mrs. Ritu Kapoor"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Ring Ceremony Time">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.ringCeremonyTime ?? ''}
+                          onChange={(e) => updateEventDetail('ringCeremonyTime', e.target.value)}
+                          placeholder="e.g., Ring Exchange & Toasts: 8:30 PM"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                    </div>
+                  )}
+
+                  {invite.eventType === 'birthday' && (
+                    <div className="space-y-3">
+                      <Field label="Birthday Honoree Name">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.honoreeName ?? ''}
+                          onChange={(e) => updateEventDetail('honoreeName', e.target.value)}
+                          placeholder="e.g., Aarav Kulkarni"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Milestone Age">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.milestoneAge ?? ''}
+                          onChange={(e) => updateEventDetail('milestoneAge', e.target.value)}
+                          placeholder="e.g., 1st, 18th, 30th, 50th"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Party Theme">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.partyTheme ?? ''}
+                          onChange={(e) => updateEventDetail('partyTheme', e.target.value)}
+                          placeholder="e.g., Sunset Disco & Vinyl"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Hosted By">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.hostedBy ?? ''}
+                          onChange={(e) => updateEventDetail('hostedBy', e.target.value)}
+                          placeholder="e.g., Hosted with love by Family & Friends"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                    </div>
+                  )}
+
+                  {invite.eventType === 'anniversary' && (
+                    <div className="space-y-3">
+                      <Field label="Couple Names">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.coupleNames ?? ''}
+                          onChange={(e) => updateEventDetail('coupleNames', e.target.value)}
+                          placeholder="e.g., Vikram & Priya"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Anniversary Milestone">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.milestoneYears ?? ''}
+                          onChange={(e) => updateEventDetail('milestoneYears', e.target.value)}
+                          placeholder="e.g., 25th Silver Jubilee"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Wedding Year / Since">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.weddingYear ?? ''}
+                          onChange={(e) => updateEventDetail('weddingYear', e.target.value)}
+                          placeholder="e.g., Together Since 2001"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Hosted By">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.hostedBy ?? ''}
+                          onChange={(e) => updateEventDetail('hostedBy', e.target.value)}
+                          placeholder="e.g., Hosted with love by their children"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                    </div>
+                  )}
+
+                  {invite.eventType === 'other' && (
+                    <div className="space-y-3">
+                      <Field label="Celebration Type">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.celebrationType ?? ''}
+                          onChange={(e) => updateEventDetail('celebrationType', e.target.value)}
+                          placeholder="e.g., Housewarming, Baby Shower, Graduation"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Hosted By">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.hostedBy ?? ''}
+                          onChange={(e) => updateEventDetail('hostedBy', e.target.value)}
+                          placeholder="e.g., The Kapoor Family"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                      <Field label="Special Note">
+                        <input
+                          type="text"
+                          value={invite.content.eventDetails?.specialNote ?? ''}
+                          onChange={(e) => updateEventDetail('specialNote', e.target.value)}
+                          placeholder="e.g., Dinner & refreshments provided"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        />
+                      </Field>
+                    </div>
+                  )}
+                </div>
+
                 <Field label="Event Title">
                   <input
                     type="text"

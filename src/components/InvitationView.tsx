@@ -26,6 +26,7 @@ import { safeExternalUrl } from '../utils/validation';
 import { BrandWatermark } from './BrandWatermark';
 import { ConfettiOverlay } from './ConfettiOverlay';
 import { CountdownTimer } from './CountdownTimer';
+import { EventDetailsSection } from './EventDetailsSection';
 import { OrnamentDivider } from './OrnamentDivider';
 import { RsvpForm } from './RsvpForm';
 
@@ -1792,6 +1793,16 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   )}
                 </div>
               )}
+
+              {/* EVENT-TYPE STRUCTURED DETAILS (Wedding Groom/Bride/Parents, Engagement, Birthday, Anniversary) */}
+              <EventDetailsSection
+                eventType={invite.eventType}
+                content={content}
+                primaryColor={style.primaryColor}
+                accentColor={style.accentColor}
+                headingClass={font.headingClass}
+                isDark={isDark}
+              />
 
               {/* DATE, TIME & VENUE INFO GRID (hidden for Bento since it has dedicated hero tiles) */}
               {!isBentoLayout && (
