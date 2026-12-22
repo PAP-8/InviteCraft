@@ -118,6 +118,10 @@ export interface InviteConfig {
   slug: string;
   /** Simple passcode allowing the host to open the RSVP dashboard without Firebase Auth. */
   editKey: string;
+  /** Firebase Auth UID of the Google account that owns this invitation. */
+  ownerUid?: string;
+  /** Email address of the invitation owner (displayed in Studio/dashboard). */
+  ownerEmail?: string;
   eventType: EventType;
   themeId: ThemeId;
   status: 'draft' | 'published';

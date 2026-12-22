@@ -4,15 +4,26 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Public invitations collection keyed by unique URL slug
     match /invitations/{slug} {
-      // Anyone with the invitation link can read a published invitation
+      // Anyone with the invitation link can view a published invitation
       allow read: if true;
 
-      // Require authenticated admin/host to create, update, or delete published invites
-      // (For solo demo deployments without Auth, restrict via your Firebase Console rules.)
-      allow create, update, delete: if request.auth != null
+      // Must be signed in (Google Auth) to create an invitation owned by the user
+      allow create: if request.auth != null
         && request.resource.data.slug == slug
+        && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.content.honorees is string
         && request.resource.data.content.date is string;
+
+      // Only the invitation owner can edit or delete their invitation
+      // (Legacy docs without ownerUid can be claimed/updated by a signed-in host)
+      allow update: if request.auth != null
+        && request.resource.data.slug == slug
+        && (!('ownerUid' in resource.data) || resource.data.ownerUid == request.auth.uid)
+        && request.resource.data.content.honorees is string
+        && request.resource.data.content.date is string;
+
+      allow delete: if request.auth != null
+        && (!('ownerUid' in resource.data) || resource.data.ownerUid == request.auth.uid);
 
       // Guest RSVPs stored in a subcollection under each invitation
       match /rsvps/{rsvpId} {
@@ -25,8 +36,12 @@ service cloud.firestore {
           && request.resource.data.guestCount >= 1
           && request.resource.data.guestCount <= 20;
 
-        // Only authenticated hosts/admins can read, update, or remove submitted RSVPs
-        allow read, update, delete: if request.auth != null;
+        // Only the invitation owner can read, update, or remove submitted RSVPs
+        allow read, update, delete: if request.auth != null
+          && (
+            !('ownerUid' in get(/databases/$(database)/documents/invitations/$(slug)).data)
+            || get(/databases/$(database)/documents/invitations/$(slug)).data.ownerUid == request.auth.uid
+          );
       }
     }
   }

@@ -29,6 +29,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import { GoogleIcon } from '../components/HostAuthModal';
 import { InvitationView } from '../components/InvitationView';
 import { PhotoUploader } from '../components/PhotoUploader';
 import {
@@ -38,6 +39,7 @@ import {
   THEME_LIST,
   THEME_PRESETS,
 } from '../data/themes';
+import { useAuth } from '../services/AuthContext';
 import { isFirebaseConfigured } from '../services/firebase';
 import {
   fetchInviteBySlug,
@@ -97,9 +99,12 @@ const PREVIEW_FRAMES: {
 export function StudioPage() {
   const { slug: routeSlug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
+  const { user, loading: authLoading, isConfigured: authConfigured, loginWithGoogle } = useAuth();
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [invite, setInvite] = useState<InviteConfig>(() => createBlankInvite('royal-wedding', 'wedding'));
   const [loading, setLoading] = useState(Boolean(routeSlug));
   const [activeTab, setActiveTab] = useState<StudioTab>('theme');
@@ -202,7 +207,13 @@ export function StudioPage() {
   const handleSaveDraft = () => {
     try {
       const cleanSlug = slugify(slugInput) || invite.slug;
-      const toSave: InviteConfig = { ...invite, slug: cleanSlug, status: invite.status };
+      const toSave: InviteConfig = {
+        ...invite,
+        slug: cleanSlug,
+        status: invite.status,
+        ownerUid: user?.uid ?? invite.ownerUid,
+        ownerEmail: user?.email ?? invite.ownerEmail,
+      };
       upsertLocalInvite(toSave);
       setInvite(toSave);
       setSlugInput(cleanSlug);
@@ -219,7 +230,12 @@ export function StudioPage() {
     setPublishing(true);
     try {
       const cleanSlug = slugify(slugInput) || ensureUniqueSlug(invite.content.honorees, []);
-      const toPublish: InviteConfig = { ...invite, slug: cleanSlug };
+      const toPublish: InviteConfig = {
+        ...invite,
+        slug: cleanSlug,
+        ownerUid: user?.uid ?? invite.ownerUid,
+        ownerEmail: user?.email ?? invite.ownerEmail,
+      };
       const res = await publishInvite(toPublish);
       setInvite(res.invite);
       setSlugInput(res.invite.slug);
@@ -245,6 +261,8 @@ export function StudioPage() {
       ...invite,
       id: generateId('inv'),
       slug: nextSlug,
+      ownerUid: user?.uid,
+      ownerEmail: user?.email ?? undefined,
       status: 'draft',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -357,11 +375,77 @@ export function StudioPage() {
     );
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-slate-50">
         <Loader2 className="h-7 w-7 animate-spin text-slate-900" />
       </div>
+    );
+  }
+
+  // Require Google sign-in before creating or editing invitations in the Studio.
+  if (!user) {
+    return (
+      <main className="flex min-h-[100dvh] w-full items-center justify-center bg-slate-50 px-4 py-10">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 sm:p-8 text-center shadow-sm animate-scale-in space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 shadow-sm">
+            <GoogleIcon className="h-7 w-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Sign in to Create Invitations</h1>
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              Sign in with your Google account to open the Builder Studio, save drafts, and publish
+              invitations. Guests can still view invites and RSVP without signing in.
+            </p>
+          </div>
+
+          {!authConfigured ? (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 leading-relaxed">
+              Firebase credentials are missing from <code>.env</code>. Add them and enable the{' '}
+              <strong>Google</strong> provider under Firebase Console → Authentication → Sign-in
+              method.
+            </p>
+          ) : (
+            <>
+              {authError && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 leading-relaxed">
+                  {authError}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={async () => {
+                  setAuthError(null);
+                  setAuthBusy(true);
+                  try {
+                    await loginWithGoogle();
+                  } catch (err) {
+                    setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+                  } finally {
+                    setAuthBusy(false);
+                  }
+                }}
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-50 hover:border-slate-400 disabled:opacity-60"
+              >
+                {authBusy ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <GoogleIcon className="h-5 w-5" />
+                )}
+                {authBusy ? 'Opening Google...' : 'Continue with Google'}
+              </button>
+            </>
+          )}
+
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
+          </Link>
+        </div>
+      </main>
     );
   }
 

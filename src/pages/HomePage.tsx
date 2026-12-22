@@ -7,13 +7,12 @@ import {
   Lock,
   Plus,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
   Users,
 } from 'lucide-react';
-import { HostAuthModal } from '../components/HostAuthModal';
+import { GoogleIcon, HostAuthModal } from '../components/HostAuthModal';
 import { EVENT_TYPE_LABELS, THEME_LIST, THEME_PRESETS } from '../data/themes';
 import { useAuth } from '../services/AuthContext';
 import {
@@ -40,6 +39,7 @@ export function HomePage() {
 
   const [invites, setInvites] = useState<InviteConfig[]>(() => loadLocalInvites());
   const [authOpen, setAuthOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -47,36 +47,62 @@ export function HomePage() {
     window.setTimeout(() => setToast(null), 2800);
   };
 
+  /**
+   * Ensures a user is signed in with Google before creating, editing,
+   * importing, duplicating, or deleting invitations.
+   */
+  const requireGoogleAuth = (action: () => void) => {
+    if (!user) {
+      setPendingAction(() => action);
+      setAuthOpen(true);
+      notify('Please sign in with Google to continue.');
+      return;
+    }
+    action();
+  };
+
   const handleCreateFromTheme = (themeId: ThemeId, eventType: EventType) => {
-    const fresh = createBlankInvite(themeId, eventType);
-    const existingSlugs = invites.map((i) => i.slug);
-    fresh.slug = ensureUniqueSlug(`${eventType}-invitation`, existingSlugs);
-    const next = upsertLocalInvite(fresh);
-    setInvites(next);
-    navigate(`/edit/${fresh.slug}`);
+    requireGoogleAuth(() => {
+      const fresh = createBlankInvite(themeId, eventType);
+      const existingSlugs = invites.map((i) => i.slug);
+      fresh.slug = ensureUniqueSlug(`${eventType}-invitation`, existingSlugs);
+      if (user) {
+        fresh.ownerUid = user.uid;
+        fresh.ownerEmail = user.email ?? undefined;
+      }
+      const next = upsertLocalInvite(fresh);
+      setInvites(next);
+      navigate(`/edit/${fresh.slug}`);
+    });
   };
 
   const handleDuplicate = (invite: InviteConfig) => {
-    const existingSlugs = invites.map((i) => i.slug);
-    const nextSlug = ensureUniqueSlug(`${invite.slug}-copy`, existingSlugs);
-    const copy: InviteConfig = {
-      ...invite,
-      id: generateId('inv'),
-      slug: nextSlug,
-      status: 'draft',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      content: { ...invite.content, honorees: `${invite.content.honorees} (Copy)` },
-    };
-    const next = upsertLocalInvite(copy);
-    setInvites(next);
-    notify(`Duplicated as /i/${copy.slug}`);
+    requireGoogleAuth(() => {
+      const existingSlugs = invites.map((i) => i.slug);
+      const nextSlug = ensureUniqueSlug(`${invite.slug}-copy`, existingSlugs);
+      const copy: InviteConfig = {
+        ...invite,
+        id: generateId('inv'),
+        slug: nextSlug,
+        ownerUid: user?.uid,
+        ownerEmail: user?.email ?? undefined,
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        content: { ...invite.content, honorees: `${invite.content.honorees} (Copy)` },
+      };
+      const next = upsertLocalInvite(copy);
+      setInvites(next);
+      notify(`Duplicated as /i/${copy.slug}`);
+    });
   };
 
   const handleDelete = async (slug: string) => {
-    await deletePublishedInvite(slug);
-    setInvites(loadLocalInvites());
-    notify('Invitation deleted.');
+    requireGoogleAuth(async () => {
+      await deletePublishedInvite(slug);
+      setInvites(loadLocalInvites());
+      notify('Invitation deleted.');
+    });
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,6 +113,10 @@ export function HomePage() {
       const parsed = normalizeInviteConfig(JSON.parse(text));
       const existingSlugs = invites.map((i) => i.slug);
       parsed.slug = ensureUniqueSlug(parsed.slug, existingSlugs);
+      if (user) {
+        parsed.ownerUid = user.uid;
+        parsed.ownerEmail = user.email ?? undefined;
+      }
       setInvites(upsertLocalInvite(parsed));
       notify(`Imported "${parsed.content.honorees}".`);
       navigate(`/edit/${parsed.slug}`);
@@ -124,20 +154,33 @@ export function HomePage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setAuthOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={() => {
+                setPendingAction(null);
+                setAuthOpen(true);
+              }}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
             >
               {user ? (
                 <>
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <span className="hidden sm:inline">Admin</span>
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'Google user'}
+                      className="h-5 w-5 rounded-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <GoogleIcon className="h-4 w-4" />
+                  )}
+                  <span className="hidden sm:inline max-w-[140px] truncate">
+                    {user.displayName?.split(' ')[0] || user.email}
+                  </span>
                 </>
               ) : (
                 <>
-                  <Lock className="h-4 w-4" />
-                  <span className="hidden sm:inline">
-                    {isConfigured ? 'Sign In' : 'Draft Mode'}
-                  </span>
+                  <GoogleIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign in with Google</span>
+                  <span className="sm:hidden">Sign in</span>
                 </>
               )}
             </button>
@@ -192,7 +235,7 @@ export function HomePage() {
               />
               <button
                 type="button"
-                onClick={() => importRef.current?.click()}
+                onClick={() => requireGoogleAuth(() => importRef.current?.click())}
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/15 transition"
               >
                 <Upload className="h-4 w-4" /> Import JSON Config
@@ -310,12 +353,14 @@ export function HomePage() {
                       </div>
 
                       <div className="mt-auto pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
-                        <Link
-                          to={`/edit/${item.slug}`}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                        <button
+                          type="button"
+                          onClick={() => requireGoogleAuth(() => navigate(`/edit/${item.slug}`))}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 transition"
                         >
+                          {!user && <Lock className="h-3.5 w-3.5 opacity-80" />}
                           Edit in Studio
-                        </Link>
+                        </button>
                         <Link
                           to={`/i/${item.slug}`}
                           className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
@@ -406,7 +451,18 @@ export function HomePage() {
         InviteCraft — Built with React, Vite, Tailwind CSS & Firebase. Works offline out of the box.
       </footer>
 
-      <HostAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      <HostAuthModal
+        open={authOpen}
+        onClose={() => {
+          setAuthOpen(false);
+          setPendingAction(null);
+        }}
+        onAuthenticated={() => {
+          const action = pendingAction;
+          setPendingAction(null);
+          if (action) action();
+        }}
+      />
 
       {toast && (
         <div

@@ -131,6 +131,8 @@ export function normalizeInviteConfig(raw: unknown): InviteConfig {
       typeof input.editKey === 'string' && input.editKey.trim()
         ? input.editKey.trim()
         : base.editKey,
+    ownerUid: typeof input.ownerUid === 'string' ? input.ownerUid : undefined,
+    ownerEmail: typeof input.ownerEmail === 'string' ? input.ownerEmail : undefined,
     eventType,
     themeId,
     status: input.status === 'published' ? 'published' : 'draft',

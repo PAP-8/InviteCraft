@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  GoogleAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -11,11 +14,14 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   isConfigured: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<User | null>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -26,6 +32,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
       return;
     }
+
+    // Resolve any pending redirect sign-in result on mobile browsers.
+    getRedirectResult(auth).catch(() => {
+      // Errors surface through the explicit sign-in action when triggered.
+    });
+
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setLoading(false);
@@ -33,9 +45,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, []);
 
-  const login = async (email: string, password: string) => {
-    if (!auth) throw new Error('Firebase Authentication is not configured.');
-    await signInWithEmailAndPassword(auth, email, password);
+  /**
+   * Google-only sign-in using popup flow on desktop with automatic fallback to
+   * redirect flow when mobile browsers or popup blockers disallow popups.
+   */
+  const loginWithGoogle = async (): Promise<User | null> => {
+    if (!auth) {
+      throw new Error('Firebase Authentication is not configured. Check your .env file.');
+    }
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      return cred.user;
+    } catch (error) {
+      const code = (error as { code?: string })?.code ?? '';
+      if (code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        throw new Error('Google sign-in was cancelled. Please try again.');
+      }
+      if (code === 'auth/unauthorized-domain') {
+        throw new Error(
+          'This domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.'
+        );
+      }
+      if (code === 'auth/operation-not-allowed') {
+        throw new Error(
+          'Enable the Google sign-in provider in Firebase Console → Authentication → Sign-in method.'
+        );
+      }
+      throw error instanceof Error ? error : new Error('Google sign-in failed.');
+    }
   };
 
   const logout = async () => {
@@ -44,7 +85,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, isConfigured: isFirebaseConfigured, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, isConfigured: isFirebaseConfigured, loginWithGoogle, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
