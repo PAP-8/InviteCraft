@@ -1,0 +1,257 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+} from 'firebase/firestore';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { SAMPLE_INVITES, SAMPLE_RSVPS } from '../data/samples';
+import type { InviteConfig, RsvpRecord } from '../types/invite';
+import { generateId } from '../utils/slug';
+import { normalizeInviteConfig } from '../utils/validation';
+import { db, isFirebaseConfigured, storage } from './firebase';
+
+const INVITES_STORAGE_KEY = 'invitecraft:invites:v1';
+const RSVPS_STORAGE_KEY = 'invitecraft:rsvps:v1';
+const SEEDED_KEY = 'invitecraft:seeded:v1';
+
+/**
+ * Reads all saved invitations from localStorage, seeding 3 ready-to-test sample
+ * invitations on first launch so the builder studio works immediately.
+ */
+export function loadLocalInvites(): InviteConfig[] {
+  try {
+    const raw = localStorage.getItem(INVITES_STORAGE_KEY);
+    if (!raw) {
+      if (!localStorage.getItem(SEEDED_KEY)) {
+        saveLocalInvites(SAMPLE_INVITES);
+        saveAllLocalRsvps(SAMPLE_RSVPS);
+        localStorage.setItem(SEEDED_KEY, 'true');
+        return [...SAMPLE_INVITES];
+      }
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => normalizeInviteConfig(item));
+  } catch {
+    return [...SAMPLE_INVITES];
+  }
+}
+
+export function saveLocalInvites(invites: InviteConfig[]): void {
+  try {
+    localStorage.setItem(INVITES_STORAGE_KEY, JSON.stringify(invites));
+  } catch (error) {
+    throw new Error(
+      error instanceof Error && error.name === 'QuotaExceededError'
+        ? 'Browser storage is full. Remove a few large photos or export your JSON backup.'
+        : 'Could not save invitation draft to local storage.'
+    );
+  }
+}
+
+export function upsertLocalInvite(invite: InviteConfig): InviteConfig[] {
+  const existing = loadLocalInvites();
+  const nextInvite: InviteConfig = { ...invite, updatedAt: new Date().toISOString() };
+  const idx = existing.findIndex((item) => item.slug === nextInvite.slug || item.id === nextInvite.id);
+  const next =
+    idx >= 0
+      ? existing.map((item, i) => (i === idx ? nextInvite : item))
+      : [nextInvite, ...existing];
+  saveLocalInvites(next);
+  return next;
+}
+
+export function deleteLocalInvite(slug: string): InviteConfig[] {
+  const next = loadLocalInvites().filter((item) => item.slug !== slug);
+  saveLocalInvites(next);
+  return next;
+}
+
+export function resetSampleInvites(): InviteConfig[] {
+  saveLocalInvites(SAMPLE_INVITES);
+  saveAllLocalRsvps(SAMPLE_RSVPS);
+  localStorage.setItem(SEEDED_KEY, 'true');
+  return [...SAMPLE_INVITES];
+}
+
+function loadAllLocalRsvps(): Record<string, RsvpRecord[]> {
+  try {
+    const raw = localStorage.getItem(RSVPS_STORAGE_KEY);
+    if (!raw) return { ...SAMPLE_RSVPS };
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, RsvpRecord[]>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveAllLocalRsvps(all: Record<string, RsvpRecord[]>): void {
+  try {
+    localStorage.setItem(RSVPS_STORAGE_KEY, JSON.stringify(all));
+  } catch {
+    // Ignore storage failures silently for RSVP cache.
+  }
+}
+
+/**
+ * Uploads a compressed image blob to Firebase Storage when configured,
+ * returning the public download URL. Falls back seamlessly to the compressed
+ * base64 Data URL so offline/draft mode always succeeds.
+ */
+export async function uploadInviteImage(
+  slug: string,
+  blob: Blob,
+  fallbackDataUrl: string,
+  label = 'image'
+): Promise<{ url: string; storageMode: 'firebase-storage' | 'data-url' }> {
+  if (!isFirebaseConfigured || !storage) {
+    return { url: fallbackDataUrl, storageMode: 'data-url' };
+  }
+  try {
+    const ext = blob.type.includes('webp') ? 'webp' : 'jpg';
+    const fileRef = ref(storage, `invitations/${slug}/${label}-${Date.now()}.${ext}`);
+    await uploadBytes(fileRef, blob, { contentType: blob.type || 'image/jpeg' });
+    const url = await getDownloadURL(fileRef);
+    return { url, storageMode: 'firebase-storage' };
+  } catch {
+    // Fall back to Data URL when Storage rules/billing aren't enabled yet.
+    return { url: fallbackDataUrl, storageMode: 'data-url' };
+  }
+}
+
+/**
+ * Publishes an invitation to Cloud Firestore keyed by its unique URL slug.
+ * Always persists a local copy as well so studio edits remain instant and offline-safe.
+ */
+export async function publishInvite(
+  invite: InviteConfig
+): Promise<{ invite: InviteConfig; mode: 'firestore' | 'local' }> {
+  const published: InviteConfig = {
+    ...invite,
+    status: 'published',
+    updatedAt: new Date().toISOString(),
+  };
+  upsertLocalInvite(published);
+
+  if (!isFirebaseConfigured || !db) {
+    return { invite: published, mode: 'local' };
+  }
+
+  // Firestore documents have a 1 MiB ceiling; guard early with a friendly message.
+  const payloadSize = new Blob([JSON.stringify(published)]).size;
+  if (payloadSize > 950_000) {
+    throw new Error(
+      'Invitation payload is too large for a single Firestore document (~1 MB limit). Try removing a gallery photo or enabling Firebase Storage.'
+    );
+  }
+
+  await setDoc(doc(db, 'invitations', published.slug), published, { merge: false });
+  return { invite: published, mode: 'firestore' };
+}
+
+/**
+ * Fetches an invitation by slug, checking localStorage first for instant studio
+ * drafts and falling back to Cloud Firestore for shared guest links.
+ */
+export async function fetchInviteBySlug(
+  slug: string,
+  preferRemote = false
+): Promise<{ invite: InviteConfig; source: 'firestore' | 'local' } | null> {
+  const localMatch = loadLocalInvites().find((item) => item.slug === slug);
+
+  if (isFirebaseConfigured && db && (preferRemote || !localMatch)) {
+    try {
+      const snap = await getDoc(doc(db, 'invitations', slug));
+      if (snap.exists()) {
+        return { invite: normalizeInviteConfig(snap.data()), source: 'firestore' };
+      }
+    } catch {
+      // Fall back to local match when offline or Firestore rules block read.
+    }
+  }
+
+  if (localMatch) {
+    return { invite: localMatch, source: 'local' };
+  }
+  return null;
+}
+
+export async function deletePublishedInvite(slug: string): Promise<void> {
+  deleteLocalInvite(slug);
+  if (isFirebaseConfigured && db) {
+    try {
+      await deleteDoc(doc(db, 'invitations', slug));
+    } catch {
+      // Local removal already completed; surface remote error only if needed.
+    }
+  }
+}
+
+/**
+ * Saves a guest RSVP under `invitations/{slug}/rsvps` in Firestore when
+ * configured, while also keeping a local backup for offline testing.
+ */
+export async function submitRsvp(
+  slug: string,
+  payload: Omit<RsvpRecord, 'id' | 'inviteSlug' | 'createdAt'>
+): Promise<{ record: RsvpRecord; mode: 'firestore' | 'local' }> {
+  const record: RsvpRecord = {
+    ...payload,
+    id: generateId('rsvp'),
+    inviteSlug: slug,
+    createdAt: new Date().toISOString(),
+  };
+
+  const all = loadAllLocalRsvps();
+  all[slug] = [record, ...(all[slug] ?? [])];
+  saveAllLocalRsvps(all);
+
+  if (!isFirebaseConfigured || !db) {
+    return { record, mode: 'local' };
+  }
+
+  try {
+    await setDoc(doc(db, 'invitations', slug, 'rsvps', record.id), record);
+    return { record, mode: 'firestore' };
+  } catch {
+    return { record, mode: 'local' };
+  }
+}
+
+export async function fetchRsvpsForInvite(
+  slug: string
+): Promise<{ records: RsvpRecord[]; source: 'firestore' | 'local' }> {
+  if (isFirebaseConfigured && db) {
+    try {
+      const q = query(collection(db, 'invitations', slug, 'rsvps'), orderBy('createdAt', 'desc'));
+      const snap = await getDocs(q);
+      const records = snap.docs.map((d) => ({ ...(d.data() as RsvpRecord), id: d.id }));
+      return { records, source: 'firestore' };
+    } catch {
+      // Fall back to local cache if unauthenticated or offline.
+    }
+  }
+  const all = loadAllLocalRsvps();
+  const records = [...(all[slug] ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { records, source: 'local' };
+}
+
+export async function deleteRsvpRecord(slug: string, rsvpId: string): Promise<void> {
+  const all = loadAllLocalRsvps();
+  all[slug] = (all[slug] ?? []).filter((r) => r.id !== rsvpId);
+  saveAllLocalRsvps(all);
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await deleteDoc(doc(db, 'invitations', slug, 'rsvps', rsvpId));
+    } catch {
+      // Ignore if unauthenticated or offline.
+    }
+  }
+}
