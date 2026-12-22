@@ -18,6 +18,14 @@ export type ThemeId =
   | 'ocean-breeze'
   | 'rose-gold-luxe';
 
+export type LayoutId =
+  | 'classic-centered'
+  | 'editorial-split'
+  | 'fullbleed-hero'
+  | 'minimal-grid'
+  | 'ticket-pass'
+  | 'bento-modern';
+
 export type FontPairingId =
   | 'royal-serif'
   | 'editorial'
@@ -106,6 +114,8 @@ export interface InviteSections {
 }
 
 export interface InviteStyle {
+  /** Structural page composition independent of color palette. */
+  layoutId?: LayoutId;
   primaryColor: string;
   accentColor: string;
   backgroundColor: string;

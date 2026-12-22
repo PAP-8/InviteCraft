@@ -2,9 +2,60 @@ import type {
   BackgroundPatternId,
   EventType,
   FontPairingId,
+  LayoutId,
   ThemeId,
   ThemePreset,
 } from '../types/invite';
+
+export interface LayoutMeta {
+  id: LayoutId;
+  name: string;
+  tagline: string;
+  bestFor: string;
+}
+
+/**
+ * Six genuinely distinct structural page layouts that users can pair with any
+ * color palette, font, or theme preset.
+ */
+export const LAYOUT_OPTIONS: LayoutMeta[] = [
+  {
+    id: 'classic-centered',
+    name: 'Classic Framed',
+    tagline: 'Double-border card & centered hero',
+    bestFor: 'Traditional Weddings',
+  },
+  {
+    id: 'editorial-split',
+    name: 'Editorial Split',
+    tagline: 'Magazine 2-column hero & ruled strip',
+    bestFor: 'Engagements & Galas',
+  },
+  {
+    id: 'fullbleed-hero',
+    name: 'Cinematic Hero',
+    tagline: 'Full-width banner & overlapping sheet',
+    bestFor: 'Destination Events',
+  },
+  {
+    id: 'minimal-grid',
+    name: 'Swiss Poster Grid',
+    tagline: 'Giant date numeral & sharp architecture',
+    bestFor: 'Modern & Minimal',
+  },
+  {
+    id: 'ticket-pass',
+    name: 'VIP Ticket Pass',
+    tagline: 'Perforated tear stub & barcode strip',
+    bestFor: 'Parties & Black-Tie',
+  },
+  {
+    id: 'bento-modern',
+    name: 'Bento Showcase',
+    tagline: 'Modular rounded tile dashboard',
+    bestFor: 'Birthdays & Showers',
+  },
+];
 
 export interface FontPairingMeta {
   id: FontPairingId;
@@ -97,6 +148,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Ivory canvas, antique gold dividers, serif display typography, and arched framing.',
     swatches: ['#FAF6F0', '#6B1D2E', '#C59B38'],
     style: {
+      layoutId: 'classic-centered',
       primaryColor: '#6B1D2E',
       accentColor: '#C59B38',
       backgroundColor: '#FAF6F0',
@@ -117,6 +169,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Fresh garden serenity with forest-green typography, botanical dividers, and soft sage tones.',
     swatches: ['#F3F7F4', '#1B4332', '#74A57F'],
     style: {
+      layoutId: 'editorial-split',
       primaryColor: '#1B4332',
       accentColor: '#6A9B76',
       backgroundColor: '#F3F7F4',
@@ -137,6 +190,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Sun-baked clay, golden amber highlights, and desert-arch warmth for destination celebrations.',
     swatches: ['#FDF6EE', '#9A3412', '#D97706'],
     style: {
+      layoutId: 'fullbleed-hero',
       primaryColor: '#9A3412',
       accentColor: '#D97706',
       backgroundColor: '#FDF6EE',
@@ -157,6 +211,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Minimalist editorial layout with soft blush tones, hairline rules, and champagne accents.',
     swatches: ['#FBF5F3', '#5C3B3E', '#D4A394'],
     style: {
+      layoutId: 'editorial-split',
       primaryColor: '#5C3B3E',
       accentColor: '#C98F7C',
       backgroundColor: '#FBF5F3',
@@ -177,6 +232,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Romantic blush-pearl canvas paired with deep rose typography and shimmering rose-gold details.',
     swatches: ['#FCF6F6', '#7F3944', '#C08088'],
     style: {
+      layoutId: 'classic-centered',
       primaryColor: '#7F3944',
       accentColor: '#C08088',
       backgroundColor: '#FCF6F6',
@@ -197,6 +253,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Sleek obsidian night canvas with luminous champagne gold accents and starlight texture.',
     swatches: ['#0F1117', '#F5D076', '#94A3B8'],
     style: {
+      layoutId: 'ticket-pass',
       primaryColor: '#F0C75E',
       accentColor: '#C59B38',
       backgroundColor: '#0F1117',
@@ -217,6 +274,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Playful rounded typography, energetic violet-coral gradients, and animated confetti.',
     swatches: ['#FFF7ED', '#6D28D9', '#EC4899'],
     style: {
+      layoutId: 'bento-modern',
       primaryColor: '#6D28D9',
       accentColor: '#EC4899',
       backgroundColor: '#FFF7ED',
@@ -237,6 +295,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Airy pastel violet palette with soft curves for bridal showers, sweet 16s, and spring parties.',
     swatches: ['#F8F5FF', '#5B21B6', '#A78BFA'],
     style: {
+      layoutId: 'bento-modern',
       primaryColor: '#5B21B6',
       accentColor: '#A78BFA',
       backgroundColor: '#F8F5FF',
@@ -257,6 +316,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Crisp sunlit blues and deep nautical navy for beach weddings, yacht days, and pool parties.',
     swatches: ['#F0F7FC', '#0C4A6E', '#0EA5E9'],
     style: {
+      layoutId: 'fullbleed-hero',
       primaryColor: '#0C4A6E',
       accentColor: '#0284C7',
       backgroundColor: '#F0F7FC',
@@ -277,6 +337,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
     description: 'Clean Swiss-inspired grid, high-contrast slate typography, and calm negative space.',
     swatches: ['#F8FAFC', '#0F172A', '#64748B'],
     style: {
+      layoutId: 'minimal-grid',
       primaryColor: '#0F172A',
       accentColor: '#64748B',
       backgroundColor: '#F8FAFC',

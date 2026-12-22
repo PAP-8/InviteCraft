@@ -1,0 +1,104 @@
+import type { LayoutId } from '../types/invite';
+
+interface LayoutWireframeProps {
+  layoutId: LayoutId;
+  active?: boolean;
+}
+
+/**
+ * Compact inline SVG wireframes illustrating each structural layout so users
+ * immediately recognize page architecture independent of color palette.
+ */
+export function LayoutWireframe({ layoutId, active = false }: LayoutWireframeProps) {
+  const stroke = active ? '#0f172a' : '#64748b';
+  const fill = active ? '#0f172a' : '#94a3b8';
+  const soft = active ? '#e2e8f0' : '#f1f5f9';
+
+  if (layoutId === 'editorial-split') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="76" height="50" rx="5" fill={soft} stroke={stroke} strokeWidth="1.5" />
+        <rect x="7" y="8" width="26" height="28" rx="3" fill={fill} opacity="0.7" />
+        <rect x="39" y="12" width="32" height="5" rx="2" fill={fill} />
+        <rect x="39" y="20" width="22" height="3" rx="1.5" fill={fill} opacity="0.5" />
+        <rect x="39" y="26" width="26" height="3" rx="1.5" fill={fill} opacity="0.4" />
+        <line x1="7" y1="42" x2="73" y2="42" stroke={stroke} strokeWidth="1" opacity="0.5" />
+        <rect x="7" y="45" width="28" height="3" rx="1.5" fill={fill} opacity="0.45" />
+        <rect x="43" y="45" width="28" height="3" rx="1.5" fill={fill} opacity="0.45" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'fullbleed-hero') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="76" height="50" rx="5" fill={soft} stroke={stroke} strokeWidth="1.5" />
+        <rect x="2" y="2" width="76" height="26" rx="4" fill={fill} opacity="0.82" />
+        <rect x="18" y="11" width="44" height="5" rx="2" fill="#ffffff" />
+        <rect x="26" y="19" width="28" height="2.5" rx="1" fill="#ffffff" opacity="0.75" />
+        <rect x="8" y="24" width="64" height="24" rx="4" fill="#ffffff" stroke={stroke} strokeWidth="1" />
+        <rect x="18" y="32" width="44" height="3" rx="1.5" fill={fill} opacity="0.55" />
+        <rect x="26" y="39" width="28" height="5" rx="2.5" fill={fill} opacity="0.8" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'minimal-grid') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="76" height="50" rx="0" fill="#ffffff" stroke={stroke} strokeWidth="1.5" />
+        <line x1="2" y1="11" x2="78" y2="11" stroke={stroke} strokeWidth="1" />
+        <line x1="28" y1="11" x2="28" y2="38" stroke={stroke} strokeWidth="1" />
+        <line x1="2" y1="38" x2="78" y2="38" stroke={stroke} strokeWidth="1" />
+        <text x="15" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill={fill}>
+          24
+        </text>
+        <rect x="34" y="17" width="38" height="5" fill={fill} />
+        <rect x="34" y="26" width="26" height="3" fill={fill} opacity="0.45" />
+        <rect x="8" y="43" width="64" height="3" fill={fill} opacity="0.4" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'ticket-pass') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="6" width="76" height="42" rx="5" fill={soft} stroke={stroke} strokeWidth="1.5" />
+        <circle cx="2" cy="27" r="4.5" fill="#ffffff" stroke={stroke} strokeWidth="1.5" />
+        <circle cx="78" cy="27" r="4.5" fill="#ffffff" stroke={stroke} strokeWidth="1.5" />
+        <line x1="52" y1="8" x2="52" y2="46" stroke={stroke} strokeWidth="1.2" strokeDasharray="3 2" />
+        <rect x="11" y="15" width="34" height="5" rx="2" fill={fill} />
+        <rect x="11" y="24" width="24" height="3" rx="1.5" fill={fill} opacity="0.5" />
+        <rect x="11" y="34" width="32" height="6" rx="1" fill={fill} opacity="0.7" />
+        <rect x="57" y="15" width="14" height="12" rx="2" fill={fill} opacity="0.8" />
+        <rect x="57" y="32" width="14" height="8" rx="1" fill={fill} opacity="0.4" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'bento-modern') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="3" y="4" width="46" height="28" rx="6" fill={fill} opacity="0.8" />
+        <rect x="10" y="13" width="32" height="5" rx="2" fill="#ffffff" />
+        <rect x="10" y="21" width="20" height="2.5" rx="1" fill="#ffffff" opacity="0.75" />
+        <rect x="53" y="4" width="24" height="16" rx="5" fill={soft} stroke={stroke} strokeWidth="1.4" />
+        <rect x="53" y="24" width="24" height="26" rx="5" fill={soft} stroke={stroke} strokeWidth="1.4" />
+        <rect x="3" y="36" width="22" height="14" rx="5" fill={soft} stroke={stroke} strokeWidth="1.4" />
+        <rect x="29" y="36" width="20" height="14" rx="5" fill={soft} stroke={stroke} strokeWidth="1.4" />
+      </svg>
+    );
+  }
+
+  // classic-centered
+  return (
+    <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+      <rect x="4" y="2" width="72" height="50" rx="6" fill={soft} stroke={stroke} strokeWidth="1.5" />
+      <rect x="8" y="6" width="64" height="42" rx="4" fill="none" stroke={stroke} strokeWidth="0.9" opacity="0.6" />
+      <path d="M31 24V16a9 9 0 0 1 18 0v8H31z" fill={fill} opacity="0.65" />
+      <rect x="19" y="29" width="42" height="4.5" rx="2" fill={fill} />
+      <rect x="27" y="36" width="26" height="2.5" rx="1" fill={fill} opacity="0.5" />
+      <rect x="30" y="42" width="20" height="3" rx="1.5" fill={fill} opacity="0.75" />
+    </svg>
+  );
+}

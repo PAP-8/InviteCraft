@@ -13,10 +13,12 @@ import {
   Users,
 } from 'lucide-react';
 import { GoogleIcon, HostAuthModal } from '../components/HostAuthModal';
+import { LayoutWireframe } from '../components/LayoutWireframe';
 import {
   BACKGROUND_PATTERNS,
   EVENT_TYPE_LABELS,
   FONT_PAIRINGS,
+  LAYOUT_OPTIONS,
   THEME_FILTER_OPTIONS,
   THEME_LIST,
   THEME_PRESETS,
@@ -474,28 +476,20 @@ export function HomePage() {
                         }}
                       />
                     )}
-                    <div
-                      className="relative z-10 w-full rounded-xl border px-3 py-4 transition duration-300 group-hover:scale-[1.03]"
-                      style={{
-                        borderColor: `${preset.style.accentColor}77`,
-                      }}
-                    >
+                    <div className="relative z-10 w-full flex flex-col items-center gap-2 transition duration-300 group-hover:scale-[1.04]">
+                      <div className="rounded-xl bg-white/90 p-1.5 shadow-sm border border-black/5">
+                        <LayoutWireframe
+                          layoutId={preset.style.layoutId ?? 'classic-centered'}
+                          active
+                        />
+                      </div>
                       <span
-                        className="block text-[9px] font-semibold uppercase tracking-[0.22em] opacity-75"
-                        style={{ color: preset.style.accentColor }}
-                      >
-                        {EVENT_TYPE_LABELS[preset.recommendedFor]}
-                      </span>
-                      <span
-                        className={`${font.headingClass} mt-1 block text-xl font-semibold leading-tight`}
+                        className={`${font.headingClass} text-sm font-bold leading-none`}
                         style={{ color: preset.style.primaryColor }}
                       >
-                        A &amp; B
+                        {LAYOUT_OPTIONS.find((l) => l.id === preset.style.layoutId)?.name ??
+                          'Classic Framed'}
                       </span>
-                      <span
-                        className="mx-auto mt-2 block h-px w-10"
-                        style={{ backgroundColor: preset.style.accentColor }}
-                      />
                     </div>
                   </div>
 

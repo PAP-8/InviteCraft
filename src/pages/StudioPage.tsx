@@ -31,11 +31,13 @@ import {
 } from 'lucide-react';
 import { GoogleIcon } from '../components/HostAuthModal';
 import { InvitationView } from '../components/InvitationView';
+import { LayoutWireframe } from '../components/LayoutWireframe';
 import { PhotoUploader } from '../components/PhotoUploader';
 import {
   BACKGROUND_PATTERNS,
   EVENT_TYPE_LABELS,
   FONT_PAIRINGS,
+  LAYOUT_OPTIONS,
   THEME_FILTER_OPTIONS,
   THEME_LIST,
   THEME_PRESETS,
@@ -198,7 +200,8 @@ export function StudioPage() {
       themeId,
       style: {
         ...preset.style,
-        // Preserve user's custom background music URL/toggle across theme switches.
+        // Preserve the user's chosen structural layout & music across color preset swaps.
+        layoutId: prev.style.layoutId ?? preset.style.layoutId,
         musicUrl: prev.style.musicUrl,
         musicEnabled: prev.style.musicEnabled,
       },
@@ -620,10 +623,46 @@ export function StudioPage() {
                   </select>
                 </div>
 
+                {/* Structural Page Layout Picker (Independent of colors!) */}
+                <div className="space-y-2.5">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Page Layout Design ({LAYOUT_OPTIONS.length} Structures)
+                  </span>
+                  <div className="grid grid-cols-1 gap-2">
+                    {LAYOUT_OPTIONS.map((layout) => {
+                      const currentLayout =
+                        invite.style.layoutId ??
+                        THEME_PRESETS[invite.themeId]?.style.layoutId ??
+                        'classic-centered';
+                      const active = currentLayout === layout.id;
+                      return (
+                        <button
+                          key={layout.id}
+                          type="button"
+                          onClick={() => updateStyle('layoutId', layout.id)}
+                          className={`flex w-full min-h-[44px] items-center gap-3 rounded-2xl border p-2.5 text-left transition ${
+                            active
+                              ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
+                              : 'border-slate-200 bg-white hover:border-slate-400'
+                          }`}
+                        >
+                          <LayoutWireframe layoutId={layout.id} active={active} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-slate-900">{layout.name}</p>
+                            <p className="text-[11px] text-slate-500 leading-snug">
+                              {layout.tagline}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                      Choose a Design ({THEME_LIST.length})
+                      Color &amp; Style Presets ({THEME_LIST.length})
                     </span>
                   </div>
                   <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">

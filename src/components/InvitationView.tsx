@@ -16,9 +16,10 @@ import {
   EVENT_TYPE_LABELS,
   FOCAL_POINT_CLASS,
   FONT_PAIRINGS,
+  THEME_PRESETS,
   isDarkHex,
 } from '../data/themes';
-import type { ImageAsset, InviteConfig } from '../types/invite';
+import type { ImageAsset, InviteConfig, LayoutId } from '../types/invite';
 import { downloadInviteIcs, formatEventDate, formatEventTime } from '../utils/calendar';
 import { buildGuestShareUrl } from '../utils/slug';
 import { safeExternalUrl } from '../utils/validation';
@@ -93,7 +94,6 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
   const coverFocalClass = FOCAL_POINT_CLASS[cover?.focalPoint ?? 'center'] ?? 'object-center';
 
   const isRoyal = themeId === 'royal-wedding';
-  const isEditorial = themeId === 'engagement-gala';
   const isBirthday = themeId === 'vibrant-birthday';
   const isMinimal = themeId === 'classic-minimal';
   const isArched =
@@ -101,6 +101,28 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
     themeId === 'sunset-terracotta' ||
     themeId === 'rose-gold-luxe';
   const isDark = isDarkHex(style.backgroundColor);
+
+  const layoutId: LayoutId =
+    style.layoutId ?? THEME_PRESETS[themeId]?.style.layoutId ?? 'classic-centered';
+  const isEditorialLayout = layoutId === 'editorial-split';
+  const isFullBleedLayout = layoutId === 'fullbleed-hero';
+  const isMinimalGridLayout = layoutId === 'minimal-grid';
+  const isTicketLayout = layoutId === 'ticket-pass';
+  const isBentoLayout = layoutId === 'bento-modern';
+
+  // Extract concise day/month tokens for Swiss Poster, Ticket Stub, and Bento date tiles.
+  const parsedDate = content.date && /^\d{4}-\d{2}-\d{2}$/.test(content.date)
+    ? new Date(
+        Number(content.date.slice(0, 4)),
+        Number(content.date.slice(5, 7)) - 1,
+        Number(content.date.slice(8, 10))
+      )
+    : null;
+  const dayNum = parsedDate ? String(parsedDate.getDate()).padStart(2, '0') : 'TBA';
+  const monthShort = parsedDate
+    ? parsedDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
+    : 'DATE';
+  const yearNum = parsedDate ? String(parsedDate.getFullYear()) : '';
 
   const surfaceBg = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)';
   const cardSurfaceBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.70)';
@@ -182,120 +204,147 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
       )}
 
       <div className="relative z-20 mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
-        {/* Outer decorative card frame tailored per theme */}
+        {/* Outer decorative card frame tailored per structural layout */}
         <article
           className={`w-full overflow-hidden animate-scale-in ${
-            isMinimal
-              ? 'border border-slate-300 rounded-none'
-              : isBirthday
-                ? 'rounded-[2rem] border-2 shadow-xl backdrop-blur-sm'
-                : isEditorial
-                  ? 'rounded-2xl border backdrop-blur-sm shadow-sm'
-                  : 'rounded-[1.75rem] border backdrop-blur-sm shadow-xl'
+            isMinimalGridLayout
+              ? 'border-2 rounded-none'
+              : isBentoLayout
+                ? 'border-0 bg-transparent shadow-none'
+                : isTicketLayout
+                  ? 'rounded-3xl border shadow-xl backdrop-blur-sm'
+                  : isFullBleedLayout
+                    ? 'rounded-[1.75rem] border shadow-2xl backdrop-blur-sm'
+                    : isBirthday
+                      ? 'rounded-[2rem] border-2 shadow-xl backdrop-blur-sm'
+                      : isEditorialLayout
+                        ? 'rounded-2xl border backdrop-blur-sm shadow-sm'
+                        : 'rounded-[1.75rem] border backdrop-blur-sm shadow-xl'
           }`}
-          style={{
-            backgroundColor: isMinimal && !isDark ? 'rgba(255,255,255,0.95)' : surfaceBg,
-            borderColor: isMinimal && !isDark ? '#cbd5e1' : `${style.accentColor}66`,
-          }}
-        >
-          {/* Decorative inner hairline border for Royal Wedding */}
-          <div className={`${isRoyal ? 'p-2 sm:p-3' : ''}`}>
-            <div
-              className={`${
-                isRoyal ? 'rounded-[1.25rem] border p-5 sm:p-8 lg:p-12' : 'p-5 sm:p-8 lg:p-12'
-              }`}
-              style={isRoyal ? { borderColor: `${style.accentColor}4d` } : undefined}
-            >
-              {/* HERO SECTION: Editorial uses side-by-side split on desktop */}
-              <header
-                className={
-                  isEditorial && cover
-                    ? 'grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center text-center md:text-left'
-                    : 'flex flex-col items-center text-center'
+          style={
+            isBentoLayout
+              ? undefined
+              : {
+                  backgroundColor: isMinimal && !isDark ? 'rgba(255,255,255,0.96)' : surfaceBg,
+                  borderColor: isMinimalGridLayout
+                    ? style.primaryColor
+                    : `${style.accentColor}66`,
                 }
+          }
+        >
+          {/* ================= LAYOUT 1: CINEMATIC FULL-BLEED HERO ================= */}
+          {isFullBleedLayout && (
+            <header className="relative w-full overflow-hidden">
+              <div
+                className="relative flex min-h-[300px] sm:min-h-[360px] flex-col items-center justify-end px-6 py-12 sm:py-16 text-center"
+                style={{
+                  background: `linear-gradient(155deg, ${style.primaryColor} 0%, ${style.accentColor} 100%)`,
+                }}
               >
-                {/* Render cover photo only when uploaded — no empty placeholder box */}
                 {cover && (
-                  <div
-                    className={`animate-scale-in ${
-                      isEditorial
-                        ? 'md:col-span-5 w-full max-w-sm mx-auto'
-                        : 'w-full max-w-[340px] sm:max-w-md mx-auto mb-7'
-                    }`}
-                  >
+                  <>
+                    <img
+                      src={cover.url}
+                      alt={cover.alt || `${content.honorees} cover`}
+                      className={`absolute inset-0 h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                    />
                     <div
-                      className={`group relative w-full aspect-[4/5] overflow-hidden shadow-md border ${
-                        isArched
-                          ? 'rounded-t-[999px] rounded-b-2xl'
-                          : isBirthday || themeId === 'lavender-dream'
-                            ? 'rounded-3xl'
-                            : isMinimal
-                              ? 'rounded-none'
-                              : 'rounded-xl'
-                      }`}
-                      style={{ borderColor: `${style.accentColor}77` }}
-                    >
-                      <img
-                        src={cover.url}
-                        alt={cover.alt || `${content.honorees} invitation cover`}
-                        className={`h-full w-full ${coverFitClass} ${coverFocalClass} transition duration-700 group-hover:scale-[1.03]`}
-                      />
-                    </div>
-                  </div>
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20"
+                    />
+                  </>
                 )}
-
-                <div className={isEditorial && cover ? 'md:col-span-7' : 'w-full max-w-2xl'}>
-                  <span
-                    className="inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] animate-fade-up"
-                    style={{
-                      backgroundColor: `${style.accentColor}20`,
-                      color: style.primaryColor,
-                    }}
-                  >
+                <div className="relative z-10 max-w-2xl text-white">
+                  <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] backdrop-blur-sm">
                     {EVENT_TYPE_LABELS[invite.eventType]} Invitation
                   </span>
-
-                  <p className="mt-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] opacity-70 break-words animate-fade-up anim-delay-75">
+                  <p className="mt-3 text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-white/85">
                     {content.title || 'You Are Invited'}
                   </p>
+                  <h1 className={`${font.headingClass} mt-2 text-[clamp(2.25rem,7vw,4.5rem)] font-semibold leading-[1.05] drop-shadow-sm break-words`}>
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} mt-2.5 text-[clamp(1.05rem,2.6vw,1.4rem)] italic text-white/90 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </header>
+          )}
 
+          {/* ================= LAYOUT 2: SWISS POSTER GRID ================= */}
+          {isMinimalGridLayout && (
+            <header className="animate-fade-up">
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 border-b-2 px-5 sm:px-8 py-3 text-[11px] font-bold uppercase tracking-[0.22em]"
+                style={{ borderColor: style.primaryColor, color: style.primaryColor }}
+              >
+                <span>{EVENT_TYPE_LABELS[invite.eventType]}</span>
+                <span>{content.title || 'Invitation'}</span>
+                <span>{yearNum || 'SAVE THE DATE'}</span>
+              </div>
+              <div
+                className={`grid grid-cols-1 ${
+                  cover ? 'md:grid-cols-12' : 'md:grid-cols-12'
+                } border-b-2`}
+                style={{ borderColor: style.primaryColor }}
+              >
+                <div
+                  className="md:col-span-4 flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 p-6 sm:p-8 text-center"
+                  style={{ borderColor: style.primaryColor, backgroundColor: `${style.primaryColor}0A` }}
+                >
+                  <span
+                    className={`${font.headingClass} text-[clamp(3.25rem,10vw,5.25rem)] font-bold leading-none tabular-nums`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {dayNum}
+                  </span>
+                  <span className="mt-1 text-sm font-bold uppercase tracking-[0.3em]" style={{ color: style.accentColor }}>
+                    {monthShort}
+                  </span>
+                  {startTimeDisplay && (
+                    <span className="mt-3 text-xs font-semibold uppercase tracking-widest opacity-75">
+                      {startTimeDisplay}
+                    </span>
+                  )}
+                </div>
+
+                <div className="md:col-span-8 p-6 sm:p-10 flex flex-col justify-center text-left">
                   <h1
-                    className={`${font.headingClass} mt-3 text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] tracking-tight break-words animate-fade-up anim-delay-150`}
+                    className={`${font.headingClass} text-[clamp(2rem,5.5vw,3.75rem)] font-bold leading-[1.04] tracking-tight break-words`}
                     style={{ color: style.primaryColor }}
                   >
                     {content.honorees || 'Honoree Names'}
                   </h1>
-
                   {content.tagline && (
-                    <p
-                      className={`${font.headingClass} mt-3 text-[clamp(1.05rem,2.6vw,1.4rem)] italic opacity-85 break-words animate-fade-up anim-delay-225`}
-                    >
+                    <p className="mt-3 text-sm sm:text-base font-medium opacity-80 break-words">
                       {content.tagline}
                     </p>
                   )}
-
-                  {!isEditorial && (
-                    <div className="animate-fade-in anim-delay-300">
-                      <OrnamentDivider themeId={themeId} color={style.accentColor} />
-                    </div>
-                  )}
-
                   {content.description && (
-                    <p className="mt-4 text-sm sm:text-base leading-relaxed opacity-80 break-words max-w-prose mx-auto md:mx-0 animate-fade-up anim-delay-300">
+                    <p className="mt-4 text-sm leading-relaxed opacity-75 max-w-prose break-words">
                       {content.description}
                     </p>
                   )}
-
-                  {/* Quick event meta pills */}
-                  <div
-                    className={`mt-6 flex flex-wrap gap-2.5 animate-fade-up anim-delay-400 ${
-                      isEditorial && cover ? 'justify-center md:justify-start' : 'justify-center'
-                    }`}
-                  >
+                  {cover && (
+                    <div
+                      className="mt-6 aspect-[16/9] w-full overflow-hidden border"
+                      style={{ borderColor: style.primaryColor }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} poster`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+                  <div className="mt-6 flex flex-wrap gap-2.5">
                     <button
                       type="button"
                       onClick={handleAddToCalendar}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition duration-200 hover:scale-[1.03] hover:opacity-95 active:scale-[0.98]"
+                      className="inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-bold uppercase tracking-wider transition hover:opacity-90"
                       style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
                     >
                       <CalendarPlus className="h-4 w-4 shrink-0" />
@@ -306,85 +355,537 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition duration-200 hover:scale-[1.03] hover:opacity-85 active:scale-[0.98]"
-                        style={{
-                          borderColor: `${style.primaryColor}88`,
-                          color: style.primaryColor,
-                        }}
+                        className="inline-flex min-h-[44px] items-center gap-2 border-2 px-5 text-xs font-bold uppercase tracking-wider transition hover:opacity-80"
+                        style={{ borderColor: style.primaryColor, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </header>
+          )}
+
+          {/* ================= LAYOUT 3: VIP TICKET / BOARDING PASS ================= */}
+          {isTicketLayout && (
+            <header className="relative animate-scale-in">
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                {/* Main Ticket Body */}
+                <div className="md:col-span-8 p-6 sm:p-9 lg:p-10 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.22em]">
+                    <span style={{ color: style.primaryColor }}>
+                      ★ VIP {EVENT_TYPE_LABELS[invite.eventType]} Pass
+                    </span>
+                    <span className="opacity-60">ADMIT ONE</span>
+                  </div>
+
+                  {cover && (
+                    <div
+                      className="aspect-[16/9] w-full overflow-hidden rounded-2xl border"
+                      style={{ borderColor: `${style.accentColor}55` }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] opacity-70">
+                      {content.title || 'You Are Invited'}
+                    </p>
+                    <h1
+                      className={`${font.headingClass} mt-1.5 text-[clamp(2rem,5.5vw,3.5rem)] font-bold leading-[1.06] break-words`}
+                      style={{ color: style.primaryColor }}
+                    >
+                      {content.honorees || 'Honoree Names'}
+                    </h1>
+                    {content.tagline && (
+                      <p className={`${font.headingClass} mt-2 text-lg italic opacity-85 break-words`}>
+                        {content.tagline}
+                      </p>
+                    )}
+                    {content.description && (
+                      <p className="mt-3 text-sm leading-relaxed opacity-80 break-words">
+                        {content.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-bold uppercase tracking-wider shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Save Pass (.ics)
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-bold uppercase tracking-wider transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Venue Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* Perforated Tear-Line Stub */}
+                <div
+                  className="relative md:col-span-4 border-t-2 md:border-t-0 md:border-l-2 border-dashed p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-5"
+                  style={{
+                    borderColor: `${style.accentColor}88`,
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : `${style.primaryColor}09`,
+                  }}
+                >
+                  {/* Ticket side notches on desktop */}
+                  <span
+                    aria-hidden="true"
+                    className="hidden md:block absolute -top-3.5 -left-3.5 h-7 w-7 rounded-full border"
+                    style={{
+                      backgroundColor: style.backgroundColor,
+                      borderColor: `${style.accentColor}55`,
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="hidden md:block absolute -bottom-3.5 -left-3.5 h-7 w-7 rounded-full border"
+                    style={{
+                      backgroundColor: style.backgroundColor,
+                      borderColor: `${style.accentColor}55`,
+                    }}
+                  />
+
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.25em] opacity-65">
+                      Event Date
+                    </span>
+                    <div
+                      className={`${font.headingClass} text-5xl font-bold leading-none tabular-nums`}
+                      style={{ color: style.primaryColor }}
+                    >
+                      {dayNum}
+                    </div>
+                    <div className="text-xs font-bold uppercase tracking-[0.25em]" style={{ color: style.accentColor }}>
+                      {monthShort} {yearNum}
+                    </div>
+                  </div>
+
+                  <div className="w-full space-y-2 border-y border-dashed py-3 text-xs" style={{ borderColor: `${style.accentColor}55` }}>
+                    <p className="font-bold">{startTimeDisplay || 'TBD'}</p>
+                    <p className="opacity-75 break-words">{content.venueName || 'Venue TBA'}</p>
+                  </div>
+
+                  {/* Decorative Ticket Barcode */}
+                  <div className="w-full space-y-1.5" aria-hidden="true">
+                    <div className="flex h-10 items-stretch justify-center gap-[3px] px-2">
+                      {[2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 3, 2].map((w, i) => (
+                        <span
+                          key={i}
+                          className="h-full rounded-[1px]"
+                          style={{
+                            width: `${w * 2}px`,
+                            backgroundColor: style.primaryColor,
+                            opacity: i % 4 === 0 ? 0.9 : 0.65,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.25em] opacity-60">
+                      #{invite.slug.slice(0, 12)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </header>
+          )}
+
+          {/* ================= LAYOUT 4: BENTO SHOWCASE GRID ================= */}
+          {isBentoLayout && (
+            <header className="grid grid-cols-1 md:grid-cols-12 gap-4 animate-fade-up">
+              {/* Primary Hero Tile */}
+              <div
+                className={`${
+                  cover ? 'md:col-span-8' : 'md:col-span-8'
+                } rounded-[2rem] border p-6 sm:p-9 flex flex-col justify-between shadow-sm`}
+                style={{
+                  backgroundColor: surfaceBg,
+                  borderColor: `${style.accentColor}55`,
+                }}
+              >
+                <div>
+                  <span
+                    className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em]"
+                    style={{ backgroundColor: `${style.accentColor}24`, color: style.primaryColor }}
+                  >
+                    {EVENT_TYPE_LABELS[invite.eventType]}
+                  </span>
+                  <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] opacity-70">
+                    {content.title || 'You Are Invited'}
+                  </p>
+                  <h1
+                    className={`${font.headingClass} mt-2 text-[clamp(2rem,5.5vw,3.75rem)] font-bold leading-[1.06] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className="mt-2.5 text-sm sm:text-base font-medium opacity-80 break-words">
+                      {content.tagline}
+                    </p>
+                  )}
+                  {content.description && (
+                    <p className="mt-3 text-sm opacity-75 leading-relaxed break-words">
+                      {content.description}
+                    </p>
+                  )}
+                </div>
+                <div className="mt-6 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleAddToCalendar}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                    style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                  >
+                    <CalendarPlus className="h-4 w-4 shrink-0" />
+                    Add to Calendar
+                  </button>
+                  {mapsUrl && (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                      style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                    >
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      Open Map
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Bold Colored Date Calendar Tile */}
+              <div
+                className="md:col-span-4 rounded-[2rem] p-6 flex flex-col items-center justify-center text-center shadow-md"
+                style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.26em] opacity-85">
+                  {monthShort} {yearNum}
+                </span>
+                <span className={`${font.headingClass} my-1 text-6xl sm:text-7xl font-bold leading-none tabular-nums`}>
+                  {dayNum}
+                </span>
+                <span className="mt-2 text-xs font-semibold opacity-90">
+                  {startTimeDisplay || 'Time TBA'}
+                </span>
+              </div>
+
+              {/* Photo Tile (only shown if photo uploaded) */}
+              {cover && (
+                <div
+                  className="md:col-span-5 rounded-[2rem] overflow-hidden border aspect-[4/3] md:aspect-auto md:min-h-[220px] shadow-sm"
+                  style={{ borderColor: `${style.accentColor}55` }}
+                >
+                  <img
+                    src={cover.url}
+                    alt={cover.alt || `${content.honorees} cover`}
+                    className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                  />
+                </div>
+              )}
+
+              {/* Venue Tile */}
+              <div
+                className={`${
+                  cover ? 'md:col-span-7' : 'md:col-span-12'
+                } rounded-[2rem] border p-6 flex flex-col justify-center shadow-sm`}
+                style={{
+                  backgroundColor: surfaceBg,
+                  borderColor: `${style.accentColor}55`,
+                }}
+              >
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em]" style={{ color: style.primaryColor }}>
+                  <MapPin className="h-4 w-4" /> Venue
+                </div>
+                <p className={`${font.headingClass} mt-2 text-2xl font-bold break-words`}>
+                  {content.venueName || 'Venue to be announced'}
+                </p>
+                {content.address && <p className="mt-1 text-sm opacity-75 break-words">{content.address}</p>}
+              </div>
+            </header>
+          )}
+
+          {/* ================= SHARED INNER BODY CONTAINER ================= */}
+          <div
+            className={
+              isBentoLayout
+                ? 'mt-4 rounded-[2rem] border p-5 sm:p-8 lg:p-10 shadow-sm'
+                : isRoyal && !isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout
+                  ? 'p-2 sm:p-3'
+                  : ''
+            }
+            style={
+              isBentoLayout
+                ? { backgroundColor: surfaceBg, borderColor: `${style.accentColor}55` }
+                : undefined
+            }
+          >
+            <div
+              className={
+                isBentoLayout
+                  ? ''
+                  : isRoyal && !isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout
+                    ? 'rounded-[1.25rem] border p-5 sm:p-8 lg:p-12'
+                    : isFullBleedLayout
+                      ? 'p-5 sm:p-8 lg:p-12'
+                      : isTicketLayout
+                        ? 'border-t p-5 sm:p-8 lg:p-10'
+                        : 'p-5 sm:p-8 lg:p-12'
+              }
+              style={
+                isRoyal && !isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout
+                  ? { borderColor: `${style.accentColor}4d` }
+                  : isTicketLayout
+                    ? { borderColor: `${style.accentColor}40` }
+                    : undefined
+              }
+            >
+              {/* ================= LAYOUT 5 & 6: CLASSIC CENTERED & EDITORIAL SPLIT ================= */}
+              {!isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout && !isBentoLayout && (
+                <header
+                  className={
+                    isEditorialLayout && cover
+                      ? 'grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center text-center md:text-left'
+                      : 'flex flex-col items-center text-center'
+                  }
+                >
+                  {cover && (
+                    <div
+                      className={`animate-scale-in ${
+                        isEditorialLayout
+                          ? 'md:col-span-5 w-full max-w-sm mx-auto'
+                          : 'w-full max-w-[340px] sm:max-w-md mx-auto mb-7'
+                      }`}
+                    >
+                      <div
+                        className={`group relative w-full aspect-[4/5] overflow-hidden shadow-md border ${
+                          isArched
+                            ? 'rounded-t-[999px] rounded-b-2xl'
+                            : isBirthday || themeId === 'lavender-dream'
+                              ? 'rounded-3xl'
+                              : isMinimal
+                                ? 'rounded-none'
+                                : 'rounded-xl'
+                        }`}
+                        style={{ borderColor: `${style.accentColor}77` }}
+                      >
+                        <img
+                          src={cover.url}
+                          alt={cover.alt || `${content.honorees} invitation cover`}
+                          className={`h-full w-full ${coverFitClass} ${coverFocalClass} transition duration-700 group-hover:scale-[1.03]`}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className={isEditorialLayout && cover ? 'md:col-span-7' : 'w-full max-w-2xl'}>
+                    <span
+                      className="inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] animate-fade-up"
+                      style={{
+                        backgroundColor: `${style.accentColor}20`,
+                        color: style.primaryColor,
+                      }}
+                    >
+                      {EVENT_TYPE_LABELS[invite.eventType]} Invitation
+                    </span>
+
+                    <p className="mt-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] opacity-70 break-words animate-fade-up anim-delay-75">
+                      {content.title || 'You Are Invited'}
+                    </p>
+
+                    <h1
+                      className={`${font.headingClass} mt-3 text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] tracking-tight break-words animate-fade-up anim-delay-150`}
+                      style={{ color: style.primaryColor }}
+                    >
+                      {content.honorees || 'Honoree Names'}
+                    </h1>
+
+                    {content.tagline && (
+                      <p
+                        className={`${font.headingClass} mt-3 text-[clamp(1.05rem,2.6vw,1.4rem)] italic opacity-85 break-words animate-fade-up anim-delay-225`}
+                      >
+                        {content.tagline}
+                      </p>
+                    )}
+
+                    {!isEditorialLayout && (
+                      <div className="animate-fade-in anim-delay-300">
+                        <OrnamentDivider themeId={themeId} color={style.accentColor} />
+                      </div>
+                    )}
+
+                    {content.description && (
+                      <p className="mt-4 text-sm sm:text-base leading-relaxed opacity-80 break-words max-w-prose mx-auto md:mx-0 animate-fade-up anim-delay-300">
+                        {content.description}
+                      </p>
+                    )}
+
+                    <div
+                      className={`mt-6 flex flex-wrap gap-2.5 animate-fade-up anim-delay-400 ${
+                        isEditorialLayout && cover ? 'justify-center md:justify-start' : 'justify-center'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={handleAddToCalendar}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition duration-200 hover:scale-[1.03] hover:opacity-95 active:scale-[0.98]"
+                        style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                      >
+                        <CalendarPlus className="h-4 w-4 shrink-0" />
+                        Add to Calendar
+                      </button>
+                      {mapsUrl && (
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition duration-200 hover:scale-[1.03] hover:opacity-85 active:scale-[0.98]"
+                          style={{
+                            borderColor: `${style.primaryColor}88`,
+                            color: style.primaryColor,
+                          }}
+                        >
+                          <MapPin className="h-4 w-4 shrink-0" />
+                          Open Map
+                        </a>
+                      )}
+                    </div>
+
+                    {calendarToast && (
+                      <p className="mt-3 text-xs font-medium" style={{ color: style.primaryColor }}>
+                        {calendarToast}
+                      </p>
+                    )}
+                  </div>
+                </header>
+              )}
+
+              {/* For Full-Bleed Hero, show welcome description & quick action bar in the overlapping body */}
+              {isFullBleedLayout && (
+                <div className="mb-8 text-center space-y-4">
+                  {content.description && (
+                    <p className="mx-auto max-w-prose text-sm sm:text-base leading-relaxed opacity-85 break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
                       >
                         <MapPin className="h-4 w-4 shrink-0" />
                         Open Map
                       </a>
                     )}
                   </div>
-
                   {calendarToast && (
-                    <p className="mt-3 text-xs font-medium" style={{ color: style.primaryColor }}>
+                    <p className="text-xs font-medium" style={{ color: style.primaryColor }}>
                       {calendarToast}
                     </p>
                   )}
                 </div>
-              </header>
+              )}
 
-              {/* DATE, TIME & VENUE INFO GRID */}
-              <section className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-up anim-delay-300">
-                <div
-                  className="card-lift rounded-2xl border p-5 sm:p-6"
-                  style={{
-                    borderColor: `${style.accentColor}4D`,
-                    backgroundColor: `${style.backgroundColor}B8`,
-                  }}
+              {/* DATE, TIME & VENUE INFO GRID (hidden for Bento since it has dedicated hero tiles) */}
+              {!isBentoLayout && (
+                <section
+                  className={`${
+                    isFullBleedLayout || isMinimalGridLayout || isTicketLayout ? 'mt-2' : 'mt-10 sm:mt-12'
+                  } grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-up anim-delay-300`}
                 >
                   <div
-                    className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]"
-                    style={{ color: style.primaryColor }}
+                    className={`card-lift border p-5 sm:p-6 ${isMinimalGridLayout ? 'rounded-none' : 'rounded-2xl'}`}
+                    style={{
+                      borderColor: `${style.accentColor}4D`,
+                      backgroundColor: cardSurfaceBg,
+                    }}
                   >
-                    <Clock className="h-4 w-4 shrink-0" />
-                    When
-                  </div>
-                  <p className={`${font.headingClass} mt-2.5 text-xl sm:text-2xl font-semibold break-words`}>
-                    {dateDisplay}
-                  </p>
-                  <p className="mt-1 text-sm opacity-75">
-                    {startTimeDisplay || 'Time to be announced'}
-                    {endTimeDisplay ? ` – ${endTimeDisplay}` : ''}
-                    {content.timezone ? ` (${content.timezone})` : ''}
-                  </p>
-                </div>
-
-                <div
-                  className="card-lift rounded-2xl border p-5 sm:p-6"
-                  style={{
-                    borderColor: `${style.accentColor}4D`,
-                    backgroundColor: `${style.backgroundColor}B8`,
-                  }}
-                >
-                  <div
-                    className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]"
-                    style={{ color: style.primaryColor }}
-                  >
-                    <MapPin className="h-4 w-4 shrink-0" />
-                    Where
-                  </div>
-                  <p className={`${font.headingClass} mt-2.5 text-xl sm:text-2xl font-semibold break-words`}>
-                    {content.venueName || 'Venue to be announced'}
-                  </p>
-                  {content.address && (
-                    <p className="mt-1 text-sm opacity-75 break-words">{content.address}</p>
-                  )}
-                  {mapsUrl && (
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold underline underline-offset-4 break-all"
+                    <div
+                      className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]"
                       style={{ color: style.primaryColor }}
                     >
-                      Get Directions <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                    </a>
-                  )}
-                </div>
-              </section>
+                      <Clock className="h-4 w-4 shrink-0" />
+                      When
+                    </div>
+                    <p className={`${font.headingClass} mt-2.5 text-xl sm:text-2xl font-semibold break-words`}>
+                      {dateDisplay}
+                    </p>
+                    <p className="mt-1 text-sm opacity-75">
+                      {startTimeDisplay || 'Time to be announced'}
+                      {endTimeDisplay ? ` – ${endTimeDisplay}` : ''}
+                      {content.timezone ? ` (${content.timezone})` : ''}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`card-lift border p-5 sm:p-6 ${isMinimalGridLayout ? 'rounded-none' : 'rounded-2xl'}`}
+                    style={{
+                      borderColor: `${style.accentColor}4D`,
+                      backgroundColor: cardSurfaceBg,
+                    }}
+                  >
+                    <div
+                      className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]"
+                      style={{ color: style.primaryColor }}
+                    >
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      Where
+                    </div>
+                    <p className={`${font.headingClass} mt-2.5 text-xl sm:text-2xl font-semibold break-words`}>
+                      {content.venueName || 'Venue to be announced'}
+                    </p>
+                    {content.address && (
+                      <p className="mt-1 text-sm opacity-75 break-words">{content.address}</p>
+                    )}
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold underline underline-offset-4 break-all"
+                        style={{ color: style.primaryColor }}
+                      >
+                        Get Directions <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                    )}
+                  </div>
+                </section>
+              )}
 
               {/* COUNTDOWN TIMER */}
               {sections.showCountdown && (
