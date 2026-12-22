@@ -12,6 +12,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import { BrandWatermark } from '../components/BrandWatermark';
 import { GoogleIcon, HostAuthModal } from '../components/HostAuthModal';
 import { LayoutWireframe } from '../components/LayoutWireframe';
 import {
@@ -718,6 +719,7 @@ export function HomePage() {
             InviteCraft — Built with React, Vite, Tailwind CSS &amp; Firebase. Works offline out of
             the box.
           </p>
+          <BrandWatermark className="mt-1" />
         </div>
       </footer>
 

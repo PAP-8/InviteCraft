@@ -12,6 +12,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import { BrandWatermark } from '../components/BrandWatermark';
 import { useAuth } from '../services/AuthContext';
 import {
   deleteRsvpRecord,
@@ -333,6 +334,9 @@ export function RsvpDashboardPage() {
           </div>
         )}
       </main>
+      <footer className="py-6 text-center">
+        <BrandWatermark />
+      </footer>
     </div>
   );
 }

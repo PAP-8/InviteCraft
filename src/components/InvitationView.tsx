@@ -23,6 +23,7 @@ import type { ImageAsset, InviteConfig, LayoutId } from '../types/invite';
 import { downloadInviteIcs, formatEventDate, formatEventTime } from '../utils/calendar';
 import { buildGuestShareUrl } from '../utils/slug';
 import { safeExternalUrl } from '../utils/validation';
+import { BrandWatermark } from './BrandWatermark';
 import { ConfettiOverlay } from './ConfettiOverlay';
 import { CountdownTimer } from './CountdownTimer';
 import { OrnamentDivider } from './OrnamentDivider';
@@ -2105,6 +2106,9 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   <p className="mb-1.5 break-words">Host Contact: {content.hostContact}</p>
                 )}
                 <p>Crafted with InviteCraft</p>
+                <div className="mt-2.5 flex justify-center">
+                  <BrandWatermark subtle />
+                </div>
               </footer>
             </div>
           </div>
