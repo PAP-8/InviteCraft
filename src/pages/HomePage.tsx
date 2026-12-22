@@ -1,0 +1,405 @@
+import React, { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  CopyPlus,
+  ExternalLink,
+  Lock,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { HostAuthModal } from '../components/HostAuthModal';
+import { EVENT_TYPE_LABELS, THEME_LIST, THEME_PRESETS } from '../data/themes';
+import { useAuth } from '../services/AuthContext';
+import {
+  deletePublishedInvite,
+  loadLocalInvites,
+  resetSampleInvites,
+  upsertLocalInvite,
+} from '../services/inviteService';
+import type { EventType, InviteConfig, ThemeId } from '../types/invite';
+import { formatEventDate } from '../utils/calendar';
+import { ensureUniqueSlug, generateId } from '../utils/slug';
+import { createBlankInvite, normalizeInviteConfig } from '../utils/validation';
+
+/**
+ * InviteCraft Home Hub (`/`).
+ * Lets hosts start a new invitation from any of the 4 theme presets, import a
+ * JSON backup, manage pre-populated sample/saved invites, or jump straight into
+ * the Builder Studio, Guest View, or RSVP Dashboard.
+ */
+export function HomePage() {
+  const navigate = useNavigate();
+  const { user, isConfigured } = useAuth();
+  const importRef = useRef<HTMLInputElement | null>(null);
+
+  const [invites, setInvites] = useState<InviteConfig[]>(() => loadLocalInvites());
+  const [authOpen, setAuthOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2800);
+  };
+
+  const handleCreateFromTheme = (themeId: ThemeId, eventType: EventType) => {
+    const fresh = createBlankInvite(themeId, eventType);
+    const existingSlugs = invites.map((i) => i.slug);
+    fresh.slug = ensureUniqueSlug(`${eventType}-invitation`, existingSlugs);
+    const next = upsertLocalInvite(fresh);
+    setInvites(next);
+    navigate(`/edit/${fresh.slug}`);
+  };
+
+  const handleDuplicate = (invite: InviteConfig) => {
+    const existingSlugs = invites.map((i) => i.slug);
+    const nextSlug = ensureUniqueSlug(`${invite.slug}-copy`, existingSlugs);
+    const copy: InviteConfig = {
+      ...invite,
+      id: generateId('inv'),
+      slug: nextSlug,
+      status: 'draft',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      content: { ...invite.content, honorees: `${invite.content.honorees} (Copy)` },
+    };
+    const next = upsertLocalInvite(copy);
+    setInvites(next);
+    notify(`Duplicated as /i/${copy.slug}`);
+  };
+
+  const handleDelete = async (slug: string) => {
+    await deletePublishedInvite(slug);
+    setInvites(loadLocalInvites());
+    notify('Invitation deleted.');
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = normalizeInviteConfig(JSON.parse(text));
+      const existingSlugs = invites.map((i) => i.slug);
+      parsed.slug = ensureUniqueSlug(parsed.slug, existingSlugs);
+      setInvites(upsertLocalInvite(parsed));
+      notify(`Imported "${parsed.content.honorees}".`);
+      navigate(`/edit/${parsed.slug}`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Invalid JSON config file.');
+    } finally {
+      if (importRef.current) importRef.current.value = '';
+    }
+  };
+
+  const handleResetSamples = () => {
+    setInvites(resetSampleInvites());
+    notify('Restored 3 sample invitations.');
+  };
+
+  return (
+    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-slate-50 text-slate-900">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-amber-300 shadow-sm">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-base font-bold tracking-tight text-slate-900">
+                InviteCraft
+              </span>
+              <span className="hidden sm:block text-[11px] text-slate-500">
+                Digital Invitation Studio
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {user ? (
+                <>
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <span className="hidden sm:inline">Admin</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {isConfigured ? 'Sign In' : 'Draft Mode'}
+                  </span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCreateFromTheme('royal-wedding', 'wedding')}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-900 px-4 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
+            >
+              <Plus className="h-4 w-4" /> New Invite
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14">
+        {/* Hero */}
+        <section className="relative overflow-hidden rounded-[2rem] bg-slate-900 px-6 py-12 sm:px-10 sm:py-16 lg:px-14 text-white shadow-xl">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-amber-400/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-rose-500/20 blur-3xl"
+          />
+          <div className="relative max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-amber-200 border border-white/15">
+              <Sparkles className="h-3.5 w-3.5" /> Zero-code digital invitations
+            </span>
+            <h1 className="mt-5 text-[clamp(2rem,5.5vw,3.75rem)] font-bold leading-[1.08] tracking-tight font-playfair">
+              Craft unforgettable invites for every celebration.
+            </h1>
+            <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+              Design weddings, engagements, birthdays, and anniversaries from one studio. Preview
+              Mobile, Tablet, and Desktop live, collect RSVPs, export `.ics` calendars, and share via
+              WhatsApp in seconds.
+            </p>
+            <div className="mt-7 flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={() => handleCreateFromTheme('royal-wedding', 'wedding')}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-bold text-slate-950 hover:bg-amber-300 transition"
+              >
+                Open Builder Studio <ArrowRight className="h-4 w-4" />
+              </button>
+              <input
+                ref={importRef}
+                type="file"
+                accept="application/json"
+                onChange={handleImport}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => importRef.current?.click()}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/15 transition"
+              >
+                <Upload className="h-4 w-4" /> Import JSON Config
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Saved Invitations / Pre-populated Samples */}
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Your Invitations
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {isFirebaseConfigured
+                  ? 'Synced locally with optional Cloud Firestore publishing.'
+                  : 'Running offline in localStorage Draft Mode with sample invites ready to test.'}
+              </p>
+            </div>
+            {invites.length === 0 && (
+              <button
+                type="button"
+                onClick={handleResetSamples}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <RotateCcw className="h-4 w-4" /> Restore Samples
+              </button>
+            )}
+          </div>
+
+          {invites.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <p className="text-sm font-semibold text-slate-700">No saved invitations yet.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Pick a theme preset below or restore the 3 sample invites to get started.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {invites.map((item) => {
+                const preset = THEME_PRESETS[item.themeId] ?? THEME_PRESETS['royal-wedding'];
+                return (
+                  <article
+                    key={item.id}
+                    className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+                  >
+                    <div
+                      className="relative aspect-[16/9] w-full overflow-hidden"
+                      style={{ backgroundColor: item.style.backgroundColor }}
+                    >
+                      {item.media.coverPhoto ? (
+                        <img
+                          src={item.media.coverPhoto.url}
+                          alt={item.content.honorees}
+                          className="h-full w-full object-cover object-center"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center p-4 text-center">
+                          <span
+                            className="font-playfair text-2xl font-bold"
+                            style={{ color: item.style.primaryColor }}
+                          >
+                            {item.content.honorees}
+                          </span>
+                        </div>
+                      )}
+                      <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                        <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 backdrop-blur-sm">
+                          {EVENT_TYPE_LABELS[item.eventType]}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${
+                            item.status === 'published'
+                              ? 'bg-emerald-600/90 text-white'
+                              : 'bg-amber-400/95 text-slate-900'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-5 space-y-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          {preset.name}
+                        </p>
+                        <h3 className="mt-0.5 text-lg font-bold text-slate-900 break-words">
+                          {item.content.honorees}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {formatEventDate(item.content.date)}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] font-mono text-slate-400">
+                          /i/{item.slug}
+                        </p>
+                      </div>
+
+                      <div className="mt-auto pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                        <Link
+                          to={`/edit/${item.slug}`}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                        >
+                          Edit in Studio
+                        </Link>
+                        <Link
+                          to={`/i/${item.slug}`}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                        >
+                          Preview <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <Link
+                          to={`/rsvp/${item.slug}`}
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <Users className="h-3.5 w-3.5" /> RSVPs
+                        </Link>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicate(item)}
+                            title="Duplicate invitation"
+                            aria-label={`Duplicate ${item.content.honorees}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                          >
+                            <CopyPlus className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.slug)}
+                            title="Delete invitation"
+                            aria-label={`Delete ${item.content.honorees}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Theme Presets Gallery */}
+        <section className="space-y-5">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Start From a Theme Preset
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Switch themes anytime without losing your text, schedule, or uploaded photos.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {THEME_LIST.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleCreateFromTheme(preset.id, preset.recommendedFor)}
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md"
+              >
+                <div>
+                  <div className="flex items-center gap-2 mb-4">
+                    {preset.swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        className="h-8 w-8 rounded-full border border-black/15 shadow-sm"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900">{preset.name}</h3>
+                  <p className="text-xs font-medium text-slate-500">{preset.subtitle}</p>
+                  <p className="mt-2 text-xs text-slate-600 leading-relaxed">{preset.description}</p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:gap-2 transition-all">
+                  Use Theme <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500 px-4">
+        InviteCraft — Built with React, Vite, Tailwind CSS & Firebase. Works offline out of the box.
+      </footer>
+
+      <HostAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-xl"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
