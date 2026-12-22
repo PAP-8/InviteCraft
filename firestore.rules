@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public invitations collection keyed by unique URL slug
+    match /invitations/{slug} {
+      // Anyone with the invitation link can read a published invitation
+      allow read: if true;
+
+      // Require authenticated admin/host to create, update, or delete published invites
+      // (For solo demo deployments without Auth, restrict via your Firebase Console rules.)
+      allow create, update, delete: if request.auth != null
+        && request.resource.data.slug == slug
+        && request.resource.data.content.honorees is string
+        && request.resource.data.content.date is string;
+
+      // Guest RSVPs stored in a subcollection under each invitation
+      match /rsvps/{rsvpId} {
+        // Guests can submit a new RSVP without signing in, with basic schema validation
+        allow create: if request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.status in ['attending', 'maybe', 'declined']
+          && request.resource.data.guestCount is int
+          && request.resource.data.guestCount >= 1
+          && request.resource.data.guestCount <= 20;
+
+        // Only authenticated hosts/admins can read, update, or remove submitted RSVPs
+        allow read, update, delete: if request.auth != null;
+      }
+    }
+  }
+}

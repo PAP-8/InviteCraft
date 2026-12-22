@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: hidden;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  }
+
+  /* Ensure touch controls remain comfortable on narrow screens */
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+@layer utilities {
+  /* Decorative invitation background patterns rendered with pure CSS gradients
+     so there are zero extra network requests on mobile connections. */
+  .pattern-floral-dots {
+    background-image:
+      radial-gradient(circle at 12px 12px, currentColor 1.25px, transparent 1.25px),
+      radial-gradient(circle at 36px 36px, currentColor 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .pattern-grid {
+    background-image:
+      linear-gradient(to right, currentColor 1px, transparent 1px),
+      linear-gradient(to bottom, currentColor 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .pattern-stars {
+    background-image:
+      radial-gradient(circle at 20% 25%, currentColor 1.6px, transparent 1.8px),
+      radial-gradient(circle at 80% 15%, currentColor 1.2px, transparent 1.4px),
+      radial-gradient(circle at 60% 70%, currentColor 1.8px, transparent 2px),
+      radial-gradient(circle at 15% 80%, currentColor 1.1px, transparent 1.3px);
+    background-size: 96px 96px;
+  }
+
+  .pattern-confetti-bg {
+    background-image:
+      radial-gradient(circle at 18% 22%, #ec4899 2px, transparent 2.5px),
+      radial-gradient(circle at 78% 18%, #f59e0b 2px, transparent 2.5px),
+      radial-gradient(circle at 42% 76%, #6366f1 2.2px, transparent 2.7px),
+      radial-gradient(circle at 86% 72%, #10b981 2px, transparent 2.5px);
+    background-size: 110px 110px;
+  }
+
+  .pattern-arch {
+    background-image: radial-gradient(circle at 50% 0, currentColor 0.8px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Custom thin scrollbars for the editor sidebar on desktop */
+@media (min-width: 1024px) {
+  .studio-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .studio-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .studio-scroll::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.35);
+    border-radius: 9999px;
+  }
+  .studio-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.55);
+  }
+}
