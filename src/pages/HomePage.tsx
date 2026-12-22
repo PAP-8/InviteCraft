@@ -30,6 +30,7 @@ import { useAuth } from '../services/AuthContext';
 import type { AppSettings } from '../types/admin';
 import {
   deletePublishedInvite,
+  fetchInvitesByOwner,
   loadLocalInvites,
   resetSampleInvites,
   upsertLocalInvite,
@@ -59,7 +60,10 @@ export function HomePage() {
   const importRef = useRef<HTMLInputElement | null>(null);
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
 
-  const [invites, setInvites] = useState<InviteConfig[]>(() => loadLocalInvites());
+  const [invites, setInvites] = useState<InviteConfig[]>(() =>
+    loadLocalInvites().filter((item) => item.id.startsWith('sample-'))
+  );
+  const [invitesLoading, setInvitesLoading] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<InviteConfig | null>(null);
@@ -73,6 +77,28 @@ export function HomePage() {
     document.title = 'InviteCraft — Digital Invitation Studio';
     fetchAppSettings().then(setAppSettings).catch(() => {});
   }, []);
+
+  // Load strictly the signed-in user's own invitations (excluding demo samples),
+  // or show the 3 demo samples only when signed out so visitors can preview.
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setInvites(loadLocalInvites().filter((item) => item.id.startsWith('sample-')));
+      setInvitesLoading(false);
+      return;
+    }
+    setInvitesLoading(true);
+    fetchInvitesByOwner(user.uid, user.email)
+      .then((owned) => {
+        if (active) setInvites(owned);
+      })
+      .finally(() => {
+        if (active) setInvitesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Allow Escape to cancel the delete confirmation modal.
   useEffect(() => {
@@ -150,7 +176,16 @@ export function HomePage() {
         content: { ...invite.content, honorees: `${invite.content.honorees} (Copy)` },
       };
       const next = upsertLocalInvite(copy);
-      setInvites(next);
+      setInvites(
+        user
+          ? next.filter(
+              (item) =>
+                !item.id.startsWith('sample-') &&
+                (item.ownerUid === user.uid ||
+                  (user.email && item.ownerEmail?.toLowerCase() === user.email.toLowerCase()))
+            )
+          : next.filter((item) => item.id.startsWith('sample-'))
+      );
       notify(`Duplicated as /i/${copy.slug}`);
     });
   };
@@ -167,7 +202,7 @@ export function HomePage() {
       // Optimistically remove from the UI immediately so local deletion feels instant
       // and never appears stuck waiting on a slow or unreachable Firestore server.
       const resPromise = deletePublishedInvite(target.slug, target.status);
-      setInvites(loadLocalInvites());
+      setInvites((prev) => prev.filter((item) => item.slug !== target.slug));
       setDeleteTarget(null);
       const res = await resPromise;
       notify(
@@ -347,22 +382,22 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Saved Invitations / Pre-populated Samples */}
+        {/* Saved Invitations (strictly user's own when signed in; demo samples when signed out) */}
         <section className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                Your Invitations
+                {user ? 'Your Invitations' : 'Sample Invitations (Preview)'}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
                 {user
                   ? isConfigured
-                    ? `Signed in as ${user.email}. Click Edit in Studio to update or publish.`
+                    ? `Signed in as ${user.email}. Only invitations you create appear here.`
                     : 'Running offline in localStorage Draft Mode.'
-                  : 'Sign in with Google to create, edit, duplicate, or delete invitations. Guest Preview stays public.'}
+                  : 'Preview our demo invitations below, or sign in with Google to create your own.'}
               </p>
             </div>
-            {invites.length === 0 && (
+            {!user && invites.length === 0 && (
               <button
                 type="button"
                 onClick={handleResetSamples}
@@ -373,12 +408,29 @@ export function HomePage() {
             )}
           </div>
 
-          {invites.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <p className="text-sm font-semibold text-slate-700">No saved invitations yet.</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Pick a theme preset below or restore the 3 sample invites to get started.
+          {invitesLoading ? (
+            <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+              Loading your invitations...
+            </div>
+          ) : invites.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
+              <p className="text-sm font-semibold text-slate-800">
+                {user ? "You haven't created any invitations yet." : 'No sample invitations available.'}
               </p>
+              <p className="text-xs text-slate-500">
+                {user
+                  ? 'Pick a design below or click New Invite to create your first celebration.'
+                  : 'Restore the demo previews or sign in with Google to start designing.'}
+              </p>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => handleCreateFromTheme('royal-wedding', 'wedding')}
+                  className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-900 px-5 text-xs font-semibold text-white hover:bg-slate-800 transition"
+                >
+                  <Plus className="h-4 w-4" /> Create Your First Invitation
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

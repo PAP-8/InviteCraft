@@ -7,6 +7,7 @@ import {
   orderBy,
   query,
   setDoc,
+  where,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { SAMPLE_INVITES, SAMPLE_RSVPS } from '../data/samples';
@@ -153,6 +154,45 @@ export async function publishInvite(
 
   await setDoc(doc(db, 'invitations', published.slug), published, { merge: false });
   return { invite: published, mode: 'firestore' };
+}
+
+/**
+ * Fetches invitations owned by a specific signed-in user (merging Cloud
+ * Firestore + localStorage drafts) and strictly excludes pre-seeded demo
+ * sample invitations so new accounts start with a clean personal list.
+ */
+export async function fetchInvitesByOwner(
+  uid: string,
+  email?: string | null
+): Promise<InviteConfig[]> {
+  const emailLower = (email ?? '').trim().toLowerCase();
+  const isOwned = (item: InviteConfig) => {
+    if (item.id.startsWith('sample-')) return false;
+    if (item.ownerUid && item.ownerUid === uid) return true;
+    if (emailLower && item.ownerEmail && item.ownerEmail.trim().toLowerCase() === emailLower) {
+      return true;
+    }
+    return false;
+  };
+
+  const localOwned = loadLocalInvites().filter(isOwned);
+  const bySlug = new Map<string, InviteConfig>();
+  localOwned.forEach((item) => bySlug.set(item.slug, item));
+
+  if (isFirebaseConfigured && db) {
+    try {
+      const q = query(collection(db, 'invitations'), where('ownerUid', '==', uid));
+      const snap = await withTimeout(getDocs(q), 4000);
+      snap.docs.forEach((d) => {
+        const normalized = normalizeInviteConfig(d.data());
+        bySlug.set(normalized.slug, normalized);
+      });
+    } catch {
+      // Fall back to local owned drafts when offline or rules/index aren't ready.
+    }
+  }
+
+  return Array.from(bySlug.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /**
