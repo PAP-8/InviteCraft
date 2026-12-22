@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -61,6 +61,10 @@ export function HomePage() {
   const [designView, setDesignView] = useState<'layouts' | 'palettes'>('layouts');
   const [layoutFilter, setLayoutFilter] = useState<'all' | 'interactive' | 'editorial'>('all');
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = 'InviteCraft — Digital Invitation Studio';
+  }, []);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -135,6 +139,7 @@ export function HomePage() {
 
   const handleDelete = async (slug: string) => {
     requireGoogleAuth(async () => {
+      if (!window.confirm(`Delete invitation "/i/${slug}"? This cannot be undone.`)) return;
       await deletePublishedInvite(slug);
       setInvites(loadLocalInvites());
       notify('Invitation deleted.');

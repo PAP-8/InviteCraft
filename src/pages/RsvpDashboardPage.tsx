@@ -42,6 +42,12 @@ export function RsvpDashboardPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | RsvpStatus>('all');
 
   useEffect(() => {
+    document.title = invite?.content.honorees
+      ? `${invite.content.honorees} — RSVPs | InviteCraft`
+      : 'RSVP Dashboard — InviteCraft';
+  }, [invite?.content.honorees]);
+
+  useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
@@ -111,6 +117,7 @@ export function RsvpDashboardPage() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm('Remove this RSVP response?')) return;
     await deleteRsvpRecord(slug, id);
     setRsvps((prev) => prev.filter((r) => r.id !== id));
   };
@@ -182,7 +189,7 @@ export function RsvpDashboardPage() {
               </h1>
               <p className="text-xs text-slate-500">
                 Source: {source === 'firestore' ? 'Cloud Firestore' : 'Local Storage'}
-                {invite?.editKey ? ` • Edit key: ${invite.editKey}` : ''}
+                {user && invite?.editKey ? ` • Edit key: ${invite.editKey}` : ''}
               </p>
             </div>
           </div>

@@ -60,6 +60,16 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
     setEnvelopeOpened(false);
   }, [style.layoutId]);
 
+  // Allow keyboard users to dismiss the gallery lightbox with Escape.
+  useEffect(() => {
+    if (!lightboxImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxImage(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxImage]);
+
   useEffect(() => {
     if (!style.musicEnabled || !musicUrl) {
       setIsPlaying(false);
@@ -2052,6 +2062,8 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                         <img
                           src={photo.url}
                           alt={photo.alt || `Gallery photo ${index + 1}`}
+                          loading="lazy"
+                          decoding="async"
                           className={`h-full w-full ${
                             photo.fit === 'contain' ? 'object-contain bg-black/5' : 'object-cover'
                           } ${FOCAL_POINT_CLASS[photo.focalPoint] ?? 'object-center'} transition duration-300 group-hover:scale-105`}

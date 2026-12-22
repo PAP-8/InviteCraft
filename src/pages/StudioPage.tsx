@@ -127,6 +127,12 @@ export function StudioPage() {
   };
 
   useEffect(() => {
+    document.title = invite.content.honorees
+      ? `Editing ${invite.content.honorees} — InviteCraft Studio`
+      : 'Builder Studio — InviteCraft';
+  }, [invite.content.honorees]);
+
+  useEffect(() => {
     let active = true;
     async function hydrate() {
       if (!routeSlug) {
