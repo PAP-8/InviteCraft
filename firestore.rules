@@ -61,8 +61,11 @@ service cloud.firestore {
 
     // Public invitations collection keyed by unique URL slug
     match /invitations/{slug} {
-      // Anyone with the invitation link can view a published invitation
-      allow read: if true;
+      // Only PUBLISHED invitations are visible to guests and other users.
+      // Drafts remain private to the owner and Admins.
+      allow read: if resource.data.status == 'published'
+        || isAdmin()
+        || (request.auth != null && resource.data.ownerUid == request.auth.uid);
 
       // Signed-in, non-blocked users (or admins) can create their own invitations
       allow create: if isNotBlocked()

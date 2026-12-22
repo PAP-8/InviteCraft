@@ -29,6 +29,22 @@ export function ensureUniqueSlug(baseSlug: string, existingSlugs: string[]): str
   return `${cleaned}-${counter}`;
 }
 
+/**
+ * Generates a globally collision-resistant slug by appending a short random
+ * suffix so two different users creating a "Wedding" invite never collide on
+ * `/i/wedding-invitation`.
+ */
+export function generateUniqueSlug(baseSlug: string, existingSlugs: string[] = []): string {
+  const cleaned = slugify(baseSlug) || 'invite';
+  const suffix =
+    typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function'
+      ? Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(36).slice(-1)).join('')
+      : Math.random().toString(36).slice(2, 7);
+  const candidate = `${cleaned}-${suffix}`.slice(0, 64);
+  if (!existingSlugs.includes(candidate)) return candidate;
+  return ensureUniqueSlug(candidate, existingSlugs);
+}
+
 export function buildGuestShareUrl(slug: string): string {
   if (typeof window === 'undefined') return `/i/${slug}`;
   return `${window.location.origin}/i/${encodeURIComponent(slug)}`;

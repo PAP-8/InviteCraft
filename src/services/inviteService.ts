@@ -138,9 +138,9 @@ export async function publishInvite(
     status: 'published',
     updatedAt: new Date().toISOString(),
   };
-  upsertLocalInvite(published);
 
   if (!isFirebaseConfigured || !db) {
+    upsertLocalInvite(published);
     return { invite: published, mode: 'local' };
   }
 
@@ -152,7 +152,30 @@ export async function publishInvite(
     );
   }
 
+  // Prevent overwriting another user's existing invitation with the same URL slug.
+  try {
+    const existingSnap = await withTimeout(getDoc(doc(db, 'invitations', published.slug)), 3500);
+    if (existingSnap.exists()) {
+      const existingData = existingSnap.data() as Partial<InviteConfig>;
+      if (
+        existingData.ownerUid &&
+        published.ownerUid &&
+        existingData.ownerUid !== published.ownerUid
+      ) {
+        throw new Error(
+          `The URL "/i/${published.slug}" is already used by another invitation. Please choose a different Custom URL Slug in the URL tab.`
+        );
+      }
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('already used by another invitation')) {
+      throw err;
+    }
+    // If the check itself timed out or was blocked, proceed carefully to let Firestore rules arbitrate.
+  }
+
   await setDoc(doc(db, 'invitations', published.slug), published, { merge: false });
+  upsertLocalInvite(published);
   return { invite: published, mode: 'firestore' };
 }
 

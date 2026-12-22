@@ -70,6 +70,7 @@ import {
   buildWhatsAppShareUrl,
   ensureUniqueSlug,
   generateId,
+  generateUniqueSlug,
   slugify,
 } from '../utils/slug';
 import { createBlankInvite, normalizeInviteConfig } from '../utils/validation';
@@ -338,7 +339,7 @@ export function StudioPage() {
 
   const handleDuplicate = () => {
     const allSlugs = loadLocalInvites().map((i) => i.slug);
-    const nextSlug = ensureUniqueSlug(`${invite.slug}-copy`, allSlugs);
+    const nextSlug = generateUniqueSlug(`${invite.slug.slice(0, 40)}-copy`, allSlugs);
     const copy: InviteConfig = {
       ...invite,
       id: generateId('inv'),

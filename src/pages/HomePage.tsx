@@ -37,7 +37,7 @@ import {
 } from '../services/inviteService';
 import type { EventType, InviteConfig, LayoutId, ThemeId } from '../types/invite';
 import { formatEventDate } from '../utils/calendar';
-import { ensureUniqueSlug, generateId } from '../utils/slug';
+import { ensureUniqueSlug, generateId, generateUniqueSlug } from '../utils/slug';
 import { createBlankInvite, normalizeInviteConfig } from '../utils/validation';
 
 const INTERACTIVE_LAYOUT_IDS: LayoutId[] = [
@@ -133,7 +133,7 @@ export function HomePage() {
     requireGoogleAuth(() => {
       const fresh = createBlankInvite(themeId, eventType);
       const existingSlugs = invites.map((i) => i.slug);
-      fresh.slug = ensureUniqueSlug(`${eventType}-invitation`, existingSlugs);
+      fresh.slug = generateUniqueSlug(`${eventType}-invitation`, existingSlugs);
       if (user) {
         fresh.ownerUid = user.uid;
         fresh.ownerEmail = user.email ?? undefined;
@@ -149,7 +149,7 @@ export function HomePage() {
       const fresh = createBlankInvite('royal-wedding', 'wedding');
       fresh.style.layoutId = layoutId;
       const existingSlugs = invites.map((i) => i.slug);
-      fresh.slug = ensureUniqueSlug(`${layoutId}-invite`, existingSlugs);
+      fresh.slug = generateUniqueSlug(`${layoutId}-invite`, existingSlugs);
       if (user) {
         fresh.ownerUid = user.uid;
         fresh.ownerEmail = user.email ?? undefined;
@@ -163,7 +163,7 @@ export function HomePage() {
   const handleDuplicate = (invite: InviteConfig) => {
     requireGoogleAuth(() => {
       const existingSlugs = invites.map((i) => i.slug);
-      const nextSlug = ensureUniqueSlug(`${invite.slug}-copy`, existingSlugs);
+      const nextSlug = generateUniqueSlug(`${invite.slug.slice(0, 40)}-copy`, existingSlugs);
       const copy: InviteConfig = {
         ...invite,
         id: generateId('inv'),
