@@ -12,6 +12,7 @@ import {
   FileJson,
   Image as ImageIcon,
   LayoutTemplate,
+  Link2,
   ListChecks,
   Loader2,
   Monitor,
@@ -73,7 +74,7 @@ import {
 } from '../utils/slug';
 import { createBlankInvite, normalizeInviteConfig } from '../utils/validation';
 
-type StudioTab = 'theme' | 'details' | 'sections' | 'media' | 'style';
+type StudioTab = 'theme' | 'details' | 'sections' | 'media' | 'style' | 'url';
 
 const STUDIO_TABS: { id: StudioTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'theme', label: 'Theme', icon: Sparkles },
@@ -81,6 +82,7 @@ const STUDIO_TABS: { id: StudioTab; label: string; icon: React.ComponentType<{ c
   { id: 'sections', label: 'Sections', icon: ListChecks },
   { id: 'media', label: 'Photos', icon: ImageIcon },
   { id: 'style', label: 'Style', icon: Palette },
+  { id: 'url', label: 'URL', icon: Link2 },
 ];
 
 const PREVIEW_FRAMES: {
@@ -679,7 +681,7 @@ export function StudioPage() {
           } w-full shrink-0 flex-col border-r border-slate-200 bg-white lg:h-[calc(100dvh-65px)] lg:sticky lg:top-[65px]`}
         >
           {/* Section Tabs */}
-          <nav className="grid grid-cols-5 border-b border-slate-200 bg-slate-50/70">
+          <nav className="grid grid-cols-6 border-b border-slate-200 bg-slate-50/70">
             {STUDIO_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -839,89 +841,6 @@ export function StudioPage() {
                         </button>
                       );
                     })}
-                  </div>
-                </div>
-
-                {/* Share & Slug box */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                      Custom URL Slug
-                    </label>
-                    <div className="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
-                      <span className="bg-slate-100 px-2.5 py-2.5 text-xs font-medium text-slate-500 border-r border-slate-200">
-                        /i/
-                      </span>
-                      <input
-                        type="text"
-                        value={slugInput}
-                        onChange={(e) => setSlugInput(slugify(e.target.value))}
-                        placeholder="rohan-ananya-wedding"
-                        className="w-full min-h-[44px] px-2.5 text-sm font-medium focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                      Host Edit Key (for RSVP Dashboard)
-                    </label>
-                    <input
-                      type="text"
-                      value={invite.editKey}
-                      onChange={(e) => setInvite((prev) => ({ ...prev, editKey: e.target.value }))}
-                      className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyShareLink}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-                    >
-                      {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-                      {copied ? 'Copied' : 'Copy Link'}
-                    </button>
-                    <a
-                      href={buildWhatsAppShareUrl({
-                        ...invite,
-                        slug: slugify(slugInput) || invite.slug,
-                      })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
-                    >
-                      <Share2 className="h-4 w-4" /> WhatsApp
-                    </a>
-                  </div>
-                </div>
-
-                {/* JSON Backup / Import */}
-                <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    <FileJson className="h-4 w-4" /> JSON Config Backup
-                  </div>
-                  <input
-                    ref={importInputRef}
-                    type="file"
-                    accept="application/json"
-                    onChange={handleImportJson}
-                    className="hidden"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleExportJson}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                    >
-                      <Download className="h-4 w-4" /> Export JSON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => importInputRef.current?.click()}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                    >
-                      <Upload className="h-4 w-4" /> Import JSON
-                    </button>
                   </div>
                 </div>
               </div>
@@ -1651,6 +1570,103 @@ export function StudioPage() {
                     placeholder="Direct MP3/OGG audio URL (https://...)"
                     className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm"
                   />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'url' && (
+              <div className="space-y-5">
+                {/* Share & Custom URL Slug box */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Custom URL Slug
+                    </label>
+                    <div className="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
+                      <span className="bg-slate-100 px-2.5 py-2.5 text-xs font-medium text-slate-500 border-r border-slate-200">
+                        /i/
+                      </span>
+                      <input
+                        type="text"
+                        value={slugInput}
+                        onChange={(e) => setSlugInput(slugify(e.target.value))}
+                        placeholder="rohan-ananya-wedding"
+                        className="w-full min-h-[44px] px-2.5 text-sm font-medium focus:outline-none"
+                      />
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-slate-500">
+                      Guest link:{' '}
+                      <code className="rounded bg-white px-1 py-0.5 text-[10px] break-all">
+                        /i/{slugify(slugInput) || invite.slug}
+                      </code>
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Host Edit Key (for RSVP Dashboard)
+                    </label>
+                    <input
+                      type="text"
+                      value={invite.editKey}
+                      onChange={(e) => setInvite((prev) => ({ ...prev, editKey: e.target.value }))}
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                      {copied ? 'Copied' : 'Copy Link'}
+                    </button>
+                    <a
+                      href={buildWhatsAppShareUrl({
+                        ...invite,
+                        slug: slugify(slugInput) || invite.slug,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <Share2 className="h-4 w-4" /> WhatsApp
+                    </a>
+                  </div>
+                </div>
+
+                {/* JSON Config Backup / Import */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <FileJson className="h-4 w-4" /> JSON Config Backup
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Export this invitation as a JSON backup or import an existing config file to
+                    clone or restore it anytime.
+                  </p>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept="application/json"
+                    onChange={handleImportJson}
+                    className="hidden"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportJson}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <Download className="h-4 w-4" /> Export JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => importInputRef.current?.click()}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <Upload className="h-4 w-4" /> Import JSON
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
