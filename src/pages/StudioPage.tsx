@@ -131,6 +131,10 @@ export function StudioPage() {
   const [slugInput, setSlugInput] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [publishShareInfo, setPublishShareInfo] = useState<{
+    invite: InviteConfig;
+    mode: 'firestore' | 'local';
+  } | null>(null);
   const [galleryBusy, setGalleryBusy] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' | 'info' } | null>(null);
 
@@ -148,6 +152,16 @@ export function StudioPage() {
   useEffect(() => {
     fetchAppSettings().then(setAppSettings).catch(() => {});
   }, []);
+
+  // Allow Escape to dismiss the Publish & Share modal.
+  useEffect(() => {
+    if (!publishShareInfo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPublishShareInfo(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [publishShareInfo]);
 
   useEffect(() => {
     let active = true;
@@ -306,6 +320,7 @@ export function StudioPage() {
       const res = await publishInvite(toPublish);
       setInvite(res.invite);
       setSlugInput(res.invite.slug);
+      setPublishShareInfo({ invite: res.invite, mode: res.mode });
       showToast(
         res.mode === 'firestore'
           ? `Published to Firestore at /i/${res.invite.slug}`
@@ -1734,6 +1749,126 @@ export function StudioPage() {
           </div>
         </section>
       </div>
+
+      {/* Publish Success & Share Modal */}
+      {publishShareInfo && (() => {
+        const shareUrl = buildGuestShareUrl(publishShareInfo.invite.slug);
+        const whatsAppUrl = buildWhatsAppShareUrl(publishShareInfo.invite);
+        const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+        const handleNativeShare = async () => {
+          try {
+            await navigator.share({
+              title: `${publishShareInfo.invite.content.honorees || 'You are invited'} — ${publishShareInfo.invite.content.title}`,
+              text: publishShareInfo.invite.content.tagline || 'View the invitation & RSVP here:',
+              url: shareUrl,
+            });
+          } catch {
+            // User cancelled share sheet; ignore cleanly.
+          }
+        };
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="publish-share-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-fade-in"
+            onClick={() => setPublishShareInfo(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-scale-in space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="text-center space-y-2">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
+                  <Check className="h-6 w-6" />
+                </div>
+                <h2 id="publish-share-title" className="text-xl font-bold text-slate-900">
+                  Invitation Published!
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {publishShareInfo.mode === 'firestore'
+                    ? 'Live on Cloud Firestore — ready to share with your guests.'
+                    : 'Saved as published locally. Share your link below.'}
+                </p>
+              </div>
+
+              {/* Copyable Shareable URL */}
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Shareable Guest Link
+                </span>
+                <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 p-1.5">
+                  <input
+                    type="text"
+                    readOnly
+                    value={shareUrl}
+                    onFocus={(e) => e.target.select()}
+                    className="w-full min-w-0 bg-transparent px-2 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 transition"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}
+                    {copied ? 'Copied!' : 'Copy URL'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Share Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <a
+                  href={whatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+                >
+                  <Share2 className="h-4 w-4" /> WhatsApp
+                </a>
+                {canNativeShare ? (
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition"
+                  >
+                    <Share2 className="h-4 w-4" /> Share...
+                  </button>
+                ) : (
+                  <Link
+                    to={`/i/${publishShareInfo.invite.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition"
+                  >
+                    Open Invite <ExternalLink className="h-4 w-4" />
+                  </Link>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                <Link
+                  to={`/i/${publishShareInfo.invite.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                >
+                  Preview Guest View <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setPublishShareInfo(null)}
+                  className="min-h-[40px] rounded-lg px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Floating Toast Notification */}
       {toast && (
