@@ -209,7 +209,7 @@ export function HomePage() {
                 Your Invitations
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                {isFirebaseConfigured
+                {isConfigured
                   ? 'Synced locally with optional Cloud Firestore publishing.'
                   : 'Running offline in localStorage Draft Mode with sample invites ready to test.'}
               </p>
