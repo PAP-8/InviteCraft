@@ -55,6 +55,30 @@ export const LAYOUT_OPTIONS: LayoutMeta[] = [
     tagline: 'Modular rounded tile dashboard',
     bestFor: 'Birthdays & Showers',
   },
+  {
+    id: 'polaroid-scrapbook',
+    name: 'Polaroid Scrapbook',
+    tagline: 'Tilted taped card with gentle sway',
+    bestFor: 'Casual & Sweet Parties',
+  },
+  {
+    id: 'magazine-cover',
+    name: 'Magazine Cover',
+    tagline: 'Bold masthead & cover callouts',
+    bestFor: 'Editorial & Chic Events',
+  },
+  {
+    id: 'envelope-seal',
+    name: 'Envelope & Wax Seal',
+    tagline: 'Interactive tap-to-open animated seal',
+    bestFor: 'Weddings & Formal Galas',
+  },
+  {
+    id: 'timeline-story',
+    name: 'Story Spine',
+    tagline: 'Vertical milestone spine with pulse nodes',
+    bestFor: 'Anniversaries & Journeys',
+  },
 ];
 
 export interface FontPairingMeta {

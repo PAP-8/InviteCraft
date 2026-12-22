@@ -90,6 +90,60 @@ export function LayoutWireframe({ layoutId, active = false }: LayoutWireframePro
     );
   }
 
+  if (layoutId === 'polaroid-scrapbook') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="76" height="50" rx="5" fill={soft} stroke={stroke} strokeWidth="1.2" opacity="0.7" />
+        <g transform="rotate(-4 40 27)">
+          <rect x="18" y="6" width="44" height="42" rx="2" fill="#ffffff" stroke={stroke} strokeWidth="1.4" />
+          <rect x="22" y="10" width="36" height="24" fill={fill} opacity="0.7" />
+          <rect x="26" y="38" width="28" height="3.5" rx="1.5" fill={fill} opacity="0.65" />
+          <rect x="33" y="3" width="14" height="6" rx="1" fill="#eab308" opacity="0.75" />
+        </g>
+      </svg>
+    );
+  }
+
+  if (layoutId === 'magazine-cover') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="14" y="2" width="52" height="50" rx="2" fill="#ffffff" stroke={stroke} strokeWidth="1.5" />
+        <rect x="18" y="6" width="44" height="7" fill={fill} />
+        <line x1="18" y1="16" x2="62" y2="16" stroke={stroke} strokeWidth="1" />
+        <rect x="18" y="20" width="28" height="4.5" rx="1" fill={fill} opacity="0.85" />
+        <rect x="18" y="27" width="20" height="3" rx="1" fill={fill} opacity="0.45" />
+        <rect x="49" y="20" width="13" height="22" rx="1" fill={soft} stroke={stroke} strokeWidth="1" />
+        <rect x="18" y="36" width="26" height="10" rx="1" fill={fill} opacity="0.22" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'envelope-seal') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="6" y="10" width="68" height="36" rx="4" fill={soft} stroke={stroke} strokeWidth="1.5" />
+        <path d="M7 12L40 31L73 12" fill="none" stroke={stroke} strokeWidth="1.5" />
+        <circle cx="40" cy="30" r="8" fill={fill} />
+        <circle cx="40" cy="30" r="5" fill="none" stroke="#ffffff" strokeWidth="1" opacity="0.8" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'timeline-story') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="76" height="50" rx="5" fill={soft} stroke={stroke} strokeWidth="1.4" />
+        <line x1="16" y1="8" x2="16" y2="46" stroke={stroke} strokeWidth="1.6" />
+        <circle cx="16" cy="13" r="3.5" fill={fill} />
+        <circle cx="16" cy="27" r="3.5" fill={fill} />
+        <circle cx="16" cy="41" r="3.5" fill={fill} />
+        <rect x="25" y="9" width="44" height="8" rx="3" fill="#ffffff" stroke={stroke} strokeWidth="1" />
+        <rect x="25" y="23" width="38" height="8" rx="3" fill="#ffffff" stroke={stroke} strokeWidth="1" />
+        <rect x="25" y="37" width="44" height="8" rx="3" fill="#ffffff" stroke={stroke} strokeWidth="1" />
+      </svg>
+    );
+  }
+
   // classic-centered
   return (
     <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">

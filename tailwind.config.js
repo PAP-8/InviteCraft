@@ -42,6 +42,26 @@ export default {
           '0%': { backgroundPosition: '-200% 0' },
           '100%': { backgroundPosition: '200% 0' },
         },
+        'float-tilt': {
+          '0%, 100%': { transform: 'rotate(-2deg) translateY(0px)' },
+          '50%': { transform: 'rotate(0.5deg) translateY(-6px)' },
+        },
+        'seal-pulse': {
+          '0%, 100%': { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(197,155,56,0.45)' },
+          '50%': { transform: 'scale(1.06)', boxShadow: '0 0 0 14px rgba(197,155,56,0)' },
+        },
+        'slide-in-left': {
+          '0%': { opacity: '0', transform: 'translateX(-22px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        'slide-in-right': {
+          '0%': { opacity: '0', transform: 'translateX(22px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        'letter-unfold': {
+          '0%': { opacity: '0', transform: 'translateY(28px) scale(0.96)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
       },
       animation: {
         'confetti-fall': 'confetti-fall 4.8s linear infinite',
@@ -51,6 +71,11 @@ export default {
         'soft-float': 'soft-float 4.5s ease-in-out infinite',
         'ambient-drift': 'ambient-drift 10s ease-in-out infinite',
         'shimmer-line': 'shimmer-line 4s linear infinite',
+        'float-tilt': 'float-tilt 6s ease-in-out infinite',
+        'seal-pulse': 'seal-pulse 2.4s ease-in-out infinite',
+        'slide-in-left': 'slide-in-left 0.65s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'slide-in-right': 'slide-in-right 0.65s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'letter-unfold': 'letter-unfold 0.7s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

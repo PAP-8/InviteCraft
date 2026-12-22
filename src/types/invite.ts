@@ -24,7 +24,11 @@ export type LayoutId =
   | 'fullbleed-hero'
   | 'minimal-grid'
   | 'ticket-pass'
-  | 'bento-modern';
+  | 'bento-modern'
+  | 'polaroid-scrapbook'
+  | 'magazine-cover'
+  | 'envelope-seal'
+  | 'timeline-story';
 
 export type FontPairingId =
   | 'royal-serif'

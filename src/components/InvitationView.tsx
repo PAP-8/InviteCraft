@@ -53,6 +53,14 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
   const [isPlaying, setIsPlaying] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<ImageAsset | null>(null);
   const [calendarToast, setCalendarToast] = useState<string | null>(null);
+  const [envelopeOpened, setEnvelopeOpened] = useState(false);
+
+  // Reset the interactive envelope seal whenever switching into the Envelope layout.
+  useEffect(() => {
+    if (style.layoutId === 'envelope-seal') {
+      setEnvelopeOpened(false);
+    }
+  }, [style.layoutId]);
 
   useEffect(() => {
     if (!style.musicEnabled || !musicUrl) {
@@ -109,6 +117,19 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
   const isMinimalGridLayout = layoutId === 'minimal-grid';
   const isTicketLayout = layoutId === 'ticket-pass';
   const isBentoLayout = layoutId === 'bento-modern';
+  const isPolaroidLayout = layoutId === 'polaroid-scrapbook';
+  const isMagazineLayout = layoutId === 'magazine-cover';
+  const isEnvelopeLayout = layoutId === 'envelope-seal';
+  const isTimelineStoryLayout = layoutId === 'timeline-story';
+  const isCustomHeaderLayout =
+    isFullBleedLayout ||
+    isMinimalGridLayout ||
+    isTicketLayout ||
+    isBentoLayout ||
+    isPolaroidLayout ||
+    isMagazineLayout ||
+    isEnvelopeLayout ||
+    isTimelineStoryLayout;
 
   // Extract concise day/month tokens for Swiss Poster, Ticket Stub, and Bento date tiles.
   const parsedDate = content.date && /^\d{4}-\d{2}-\d{2}$/.test(content.date)
@@ -627,35 +648,454 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
             </header>
           )}
 
+          {/* ================= LAYOUT 7: POLAROID SCRAPBOOK ================= */}
+          {isPolaroidLayout && (
+            <header className="px-5 sm:px-10 pt-10 pb-4 flex flex-col items-center text-center">
+              <span
+                className="inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] animate-fade-up"
+                style={{ backgroundColor: `${style.accentColor}22`, color: style.primaryColor }}
+              >
+                {EVENT_TYPE_LABELS[invite.eventType]} Keepsake
+              </span>
+
+              {/* Taped tilted Polaroid frame (sways gently, straightens on hover) */}
+              <div
+                className={`relative mt-8 w-full ${
+                  cover ? 'max-w-[340px]' : 'max-w-lg'
+                } bg-white p-3.5 sm:p-4 pb-7 shadow-xl border border-black/10 transition duration-500 animate-float-tilt hover:!rotate-0 hover:scale-[1.02]`}
+              >
+                {/* Decorative masking tape strip */}
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3.5 left-1/2 -translate-x-1/2 h-7 w-24 rotate-[-2deg] rounded-[2px] border border-amber-200/70 bg-amber-100/80 shadow-sm backdrop-blur-[1px]"
+                />
+                {cover && (
+                  <div className="aspect-[4/5] w-full overflow-hidden bg-slate-100">
+                    <img
+                      src={cover.url}
+                      alt={cover.alt || `${content.honorees} polaroid`}
+                      className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                    />
+                  </div>
+                )}
+                <div className={`${cover ? 'mt-5' : 'py-5 px-2'} text-slate-900`}>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                    {content.title || 'You Are Invited'}
+                  </p>
+                  <h1
+                    className={`${font.headingClass} mt-1.5 text-[clamp(1.75rem,5vw,2.75rem)] font-bold leading-tight break-words`}
+                    style={{ color: isDark ? '#0F172A' : style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} mt-2 text-base italic text-slate-600 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    {monthShort} {dayNum} {yearNum ? `• ${yearNum}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              {content.description && (
+                <p className="mt-8 max-w-prose text-sm sm:text-base leading-relaxed opacity-85 break-words animate-fade-up anim-delay-225">
+                  {content.description}
+                </p>
+              )}
+
+              <div className="mt-6 flex flex-wrap justify-center gap-2.5 animate-fade-up anim-delay-300">
+                <button
+                  type="button"
+                  onClick={handleAddToCalendar}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                  style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                >
+                  <CalendarPlus className="h-4 w-4 shrink-0" />
+                  Add to Calendar
+                </button>
+                {mapsUrl && (
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                    style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                  >
+                    <MapPin className="h-4 w-4 shrink-0" />
+                    Open Map
+                  </a>
+                )}
+              </div>
+            </header>
+          )}
+
+          {/* ================= LAYOUT 8: VOGUE MAGAZINE COVER ================= */}
+          {isMagazineLayout && (
+            <header className="relative overflow-hidden">
+              {/* Bold Editorial Masthead */}
+              <div
+                className="border-b-4 px-5 sm:px-8 pt-6 pb-4 text-center animate-fade-up"
+                style={{ borderColor: style.primaryColor }}
+              >
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.26em] opacity-70 mb-1">
+                  <span>ISSUE NO. 01</span>
+                  <span>{yearNum || 'SPECIAL'}</span>
+                  <span>{monthShort} {dayNum}</span>
+                </div>
+                <p
+                  className={`${font.headingClass} text-[clamp(2rem,7vw,4rem)] font-bold uppercase tracking-[0.14em] leading-none`}
+                  style={{ color: style.primaryColor }}
+                >
+                  {EVENT_TYPE_LABELS[invite.eventType]}
+                </p>
+              </div>
+
+              <div
+                className={`grid grid-cols-1 ${
+                  cover ? 'md:grid-cols-12' : ''
+                } gap-6 p-6 sm:p-10 items-center`}
+              >
+                <div className={`${cover ? 'md:col-span-7' : 'text-center mx-auto max-w-2xl'} space-y-4 animate-slide-in-left`}>
+                  <span
+                    className="inline-block border-b-2 pb-1 text-xs font-bold uppercase tracking-[0.22em]"
+                    style={{ borderColor: style.accentColor, color: style.accentColor }}
+                  >
+                    {content.title || 'Exclusive Edition'}
+                  </span>
+                  <h1
+                    className={`${font.headingClass} text-[clamp(2.25rem,6vw,4.25rem)] font-bold leading-[1.02] tracking-tight break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-lg sm:text-xl italic opacity-85 break-words`}>
+                      “{content.tagline}”
+                    </p>
+                  )}
+                  {content.description && (
+                    <p className="text-sm leading-relaxed opacity-80 break-words max-w-prose">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className={`pt-2 flex flex-wrap gap-2.5 ${cover ? '' : 'justify-center'}`}>
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-bold uppercase tracking-widest transition hover:opacity-90"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Save Date
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 border-2 px-5 text-xs font-bold uppercase tracking-widest transition hover:opacity-80"
+                        style={{ borderColor: style.primaryColor, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Venue
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {cover && (
+                  <div className="md:col-span-5 animate-slide-in-right">
+                    <div
+                      className="group relative aspect-[3/4] w-full overflow-hidden border-2 shadow-lg"
+                      style={{ borderColor: style.primaryColor }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} magazine cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass} transition duration-700 group-hover:scale-105`}
+                      />
+                      <span
+                        className="absolute bottom-3 left-3 right-3 px-3 py-1.5 text-center text-[10px] font-bold uppercase tracking-[0.22em] backdrop-blur-sm"
+                        style={{ backgroundColor: 'rgba(15,23,42,0.75)', color: '#ffffff' }}
+                      >
+                        {content.venueName || 'Celebration Edition'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </header>
+          )}
+
+          {/* ================= LAYOUT 9: INTERACTIVE ENVELOPE & WAX SEAL ================= */}
+          {isEnvelopeLayout && (
+            <header className="px-5 sm:px-10 pt-8 pb-4">
+              {!envelopeOpened ? (
+                <div className="mx-auto max-w-lg py-6 sm:py-10 text-center space-y-6 animate-scale-in">
+                  <p className="text-xs font-semibold uppercase tracking-[0.26em] opacity-70">
+                    You have received an invitation
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(true)}
+                    className="group relative mx-auto block w-full overflow-hidden rounded-2xl border-2 p-8 sm:p-12 shadow-2xl transition duration-500 hover:scale-[1.02] focus:outline-none focus:ring-2"
+                    style={{
+                      borderColor: `${style.accentColor}99`,
+                      backgroundColor: isDark ? '#1a1e29' : '#fdfbf7',
+                    }}
+                  >
+                    {/* Crisp SVG envelope flap lines */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 400 220"
+                      className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
+                      preserveAspectRatio="none"
+                    >
+                      <path
+                        d="M0 0 L200 135 L400 0"
+                        fill="none"
+                        stroke={style.accentColor}
+                        strokeWidth="2"
+                      />
+                      <path
+                        d="M0 220 L150 115 M400 220 L250 115"
+                        fill="none"
+                        stroke={style.accentColor}
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                    <div className="relative z-10 flex flex-col items-center gap-4">
+                      <span
+                        className={`${font.headingClass} text-sm uppercase tracking-[0.26em] opacity-75`}
+                      >
+                        For Our Honored Guests
+                      </span>
+                      {/* Pulsing Wax Seal Button */}
+                      <span
+                        className="flex h-20 w-20 items-center justify-center rounded-full border-2 shadow-xl animate-seal-pulse transition duration-300 group-hover:scale-110"
+                        style={{
+                          backgroundColor: style.primaryColor,
+                          borderColor: `${style.accentColor}cc`,
+                          color: buttonTextColor,
+                        }}
+                      >
+                        <span className={`${font.headingClass} text-2xl font-bold`}>
+                          {content.honorees.slice(0, 1) || 'I'}
+                        </span>
+                      </span>
+                      <span
+                        className="text-xs font-bold uppercase tracking-[0.22em]"
+                        style={{ color: style.primaryColor }}
+                      >
+                        Tap Seal to Open
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center animate-letter-unfold space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(false)}
+                    className="inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-[11px] font-semibold uppercase tracking-widest opacity-70 hover:opacity-100 transition"
+                    style={{ borderColor: `${style.accentColor}77` }}
+                  >
+                    Replay Seal Animation
+                  </button>
+
+                  {cover && (
+                    <div
+                      className="mx-auto max-w-[300px] aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-xl border shadow-md"
+                      style={{ borderColor: `${style.accentColor}88` }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] opacity-70">
+                    {content.title || 'You Are Invited'}
+                  </p>
+                  <h1
+                    className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  <OrnamentDivider themeId={themeId} color={style.accentColor} />
+                  {content.description && (
+                    <p className="mx-auto max-w-prose text-sm sm:text-base leading-relaxed opacity-80 break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Open Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </header>
+          )}
+
+          {/* ================= LAYOUT 10: STORY SPINE VERTICAL SCROLL ================= */}
+          {isTimelineStoryLayout && (
+            <header className="relative px-5 sm:px-10 pt-8 pb-4">
+              <div className="relative pl-8 sm:pl-11 space-y-6">
+                {/* Vertical Spine Rail */}
+                <span
+                  aria-hidden="true"
+                  className="absolute left-2.5 sm:left-3.5 top-2 bottom-2 w-[2px]"
+                  style={{ backgroundColor: `${style.accentColor}66` }}
+                />
+
+                {/* Chapter 01 */}
+                <div className="relative animate-slide-in-right">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[29px] sm:-left-[39px] top-1.5 h-4 w-4 rounded-full border-2 shadow-sm animate-pulse"
+                    style={{ backgroundColor: style.primaryColor, borderColor: style.backgroundColor }}
+                  />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.26em]" style={{ color: style.accentColor }}>
+                    01 · The Celebration
+                  </span>
+                  <h1
+                    className={`${font.headingClass} mt-1 text-[clamp(2rem,6vw,3.75rem)] font-bold leading-[1.06] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] opacity-70">
+                    {content.title || 'You Are Invited'}
+                  </p>
+                </div>
+
+                {/* Chapter 02: Optional Photo */}
+                {cover && (
+                  <div className="relative animate-slide-in-right anim-delay-150">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[29px] sm:-left-[39px] top-2 h-4 w-4 rounded-full border-2"
+                      style={{ backgroundColor: style.accentColor, borderColor: style.backgroundColor }}
+                    />
+                    <div
+                      className="aspect-[16/10] w-full max-w-md overflow-hidden rounded-2xl border shadow-md"
+                      style={{ borderColor: `${style.accentColor}66` }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} story`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Chapter 03: Welcome Note */}
+                <div className="relative animate-slide-in-right anim-delay-225 space-y-3">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[29px] sm:-left-[39px] top-1.5 h-4 w-4 rounded-full border-2"
+                    style={{ backgroundColor: style.primaryColor, borderColor: style.backgroundColor }}
+                  />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.26em]" style={{ color: style.accentColor }}>
+                    02 · Our Message
+                  </span>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-xl italic opacity-90 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  {content.description && (
+                    <p className="text-sm sm:text-base leading-relaxed opacity-80 max-w-prose break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Open Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </header>
+          )}
+
           {/* ================= SHARED INNER BODY CONTAINER ================= */}
           <div
             className={
               isBentoLayout
                 ? 'mt-4 rounded-[2rem] border p-5 sm:p-8 lg:p-10 shadow-sm'
-                : isRoyal && !isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout
+                : isRoyal && !isCustomHeaderLayout
                   ? 'p-2 sm:p-3'
                   : ''
             }
             style={
               isBentoLayout
                 ? { backgroundColor: surfaceBg, borderColor: `${style.accentColor}55` }
-                : undefined
+                : isEnvelopeLayout && !envelopeOpened
+                  ? { display: 'none' }
+                  : undefined
             }
           >
             <div
               className={
                 isBentoLayout
                   ? ''
-                  : isRoyal && !isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout
+                  : isRoyal && !isCustomHeaderLayout
                     ? 'rounded-[1.25rem] border p-5 sm:p-8 lg:p-12'
-                    : isFullBleedLayout
-                      ? 'p-5 sm:p-8 lg:p-12'
-                      : isTicketLayout
-                        ? 'border-t p-5 sm:p-8 lg:p-10'
-                        : 'p-5 sm:p-8 lg:p-12'
+                    : isTicketLayout
+                      ? 'border-t p-5 sm:p-8 lg:p-10'
+                      : 'p-5 sm:p-8 lg:p-12'
               }
               style={
-                isRoyal && !isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout
+                isRoyal && !isCustomHeaderLayout
                   ? { borderColor: `${style.accentColor}4d` }
                   : isTicketLayout
                     ? { borderColor: `${style.accentColor}40` }
@@ -663,7 +1103,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
               }
             >
               {/* ================= LAYOUT 5 & 6: CLASSIC CENTERED & EDITORIAL SPLIT ================= */}
-              {!isFullBleedLayout && !isMinimalGridLayout && !isTicketLayout && !isBentoLayout && (
+              {!isCustomHeaderLayout && (
                 <header
                   className={
                     isEditorialLayout && cover
