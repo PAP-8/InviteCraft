@@ -80,11 +80,11 @@ export function CountdownTimer({
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:gap-3.5 max-w-md mx-auto">
+    <div className="grid grid-cols-4 gap-1.5 sm:gap-3.5 max-w-md mx-auto">
       {units.map((unit, idx) => (
         <div
           key={unit.label}
-          className="card-lift animate-fade-up flex flex-col items-center justify-center rounded-2xl border px-2 py-3 sm:py-4 backdrop-blur-sm"
+          className="card-lift animate-fade-up flex flex-col items-center justify-center rounded-xl sm:rounded-2xl border px-1 py-2.5 sm:px-2 sm:py-4 backdrop-blur-sm min-w-0"
           style={{
             borderColor: `${accentColor}55`,
             backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.68)',
@@ -92,12 +92,12 @@ export function CountdownTimer({
           }}
         >
           <span
-            className={`${headingClass} text-[clamp(1.35rem,4vw,2rem)] font-semibold leading-none tabular-nums`}
+            className={`${headingClass} text-[clamp(1.1rem,4.5vw,2rem)] font-semibold leading-none tabular-nums`}
             style={{ color: primaryColor }}
           >
             {String(unit.value).padStart(2, '0')}
           </span>
-          <span className="mt-1.5 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] opacity-70">
+          <span className="mt-1 sm:mt-1.5 text-[9px] sm:text-xs font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] opacity-70">
             {unit.label}
           </span>
         </div>

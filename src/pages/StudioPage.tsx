@@ -87,8 +87,8 @@ const PREVIEW_FRAMES: {
   widthClass: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'mobile', label: 'Mobile', widthLabel: '375px', widthClass: 'w-[375px] max-w-full', icon: Smartphone },
-  { id: 'tablet', label: 'Tablet', widthLabel: '768px', widthClass: 'w-[768px] max-w-full', icon: Tablet },
+  { id: 'mobile', label: 'Mobile', widthLabel: '375px', widthClass: 'w-full max-w-[375px]', icon: Smartphone },
+  { id: 'tablet', label: 'Tablet', widthLabel: '768px', widthClass: 'w-full max-w-[768px]', icon: Tablet },
   { id: 'desktop', label: 'Desktop', widthLabel: '100%', widthClass: 'w-full', icon: Monitor },
 ];
 

@@ -218,7 +218,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
             type="button"
             onClick={toggleMusic}
             aria-label={isPlaying ? 'Mute background music' : 'Play background music'}
-            className="fixed bottom-4 right-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-md transition hover:scale-105"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-md transition hover:scale-105"
             style={{
               backgroundColor: 'rgba(255,255,255,0.92)',
               borderColor: `${style.accentColor}88`,
@@ -232,7 +232,11 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
         </>
       )}
 
-      <div className="relative z-20 mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+      <div
+        className={`relative z-20 mx-auto w-full max-w-4xl px-3 sm:px-6 lg:px-8 ${
+          isPreview ? 'py-5 sm:py-8' : 'pt-16 sm:pt-12 pb-8 sm:pb-12 lg:py-16'
+        }`}
+      >
         {/* Outer decorative card frame tailored per structural layout */}
         <article
           className={`w-full overflow-hidden animate-scale-in ${
@@ -1470,47 +1474,47 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   <button
                     type="button"
                     onClick={() => setEnvelopeOpened(true)}
-                    className="group relative mx-auto flex w-full max-w-[360px] items-center justify-start focus:outline-none"
+                    className="group relative mx-auto flex w-full max-w-[290px] sm:max-w-[360px] aspect-[16/10] items-center justify-end focus:outline-none"
                   >
-                    {/* Peeking spinning vinyl disc */}
+                    {/* Peeking spinning vinyl disc — sized proportionally so it never clips on 360px phones */}
                     <div
                       aria-hidden="true"
-                      className="ml-auto mr-0 flex h-44 w-44 sm:h-52 sm:w-52 items-center justify-center rounded-full border-4 border-slate-800 bg-slate-950 shadow-2xl animate-spin-slow transition-transform duration-500 group-hover:translate-x-5"
+                      className="flex aspect-square w-[54%] items-center justify-center rounded-full border-4 border-slate-800 bg-slate-950 shadow-2xl animate-spin-slow transition-transform duration-500 group-hover:translate-x-3 sm:group-hover:translate-x-5"
                       style={{
                         background:
                           'repeating-radial-gradient(circle, #0f172a 0px, #0f172a 3px, #1e293b 4px, #0f172a 7px)',
                       }}
                     >
                       <div
-                        className="flex h-16 w-16 items-center justify-center rounded-full border-2"
+                        className="flex h-[34%] w-[34%] items-center justify-center rounded-full border-2"
                         style={{ backgroundColor: style.accentColor, borderColor: '#ffffff88' }}
                       >
-                        <span className="h-3.5 w-3.5 rounded-full bg-slate-950" />
+                        <span className="h-[24%] w-[24%] rounded-full bg-slate-950" />
                       </div>
                     </div>
 
-                    {/* Album Sleeve Cover */}
+                    {/* Album Sleeve Cover — fluid width so mobile screens never clip */}
                     <div
-                      className="absolute left-0 flex h-48 w-48 sm:h-56 sm:w-56 flex-col justify-between rounded-xl border p-5 text-left shadow-2xl"
+                      className="absolute left-0 top-1/2 -translate-y-1/2 flex aspect-square w-[58%] flex-col justify-between rounded-xl border p-3.5 sm:p-5 text-left shadow-2xl"
                       style={{
                         backgroundColor: style.primaryColor,
                         borderColor: `${style.accentColor}88`,
                         color: buttonTextColor,
                       }}
                     >
-                      <span className="text-[10px] font-bold uppercase tracking-[0.24em] opacity-80">
+                      <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">
                         {EVENT_TYPE_LABELS[invite.eventType]} LP
                       </span>
-                      <div>
-                        <p className={`${font.headingClass} text-2xl font-bold leading-tight break-words`}>
+                      <div className="min-w-0">
+                        <p className={`${font.headingClass} text-[clamp(1rem,4.5vw,1.5rem)] font-bold leading-tight break-words line-clamp-3`}>
                           {content.honorees || 'Honorees'}
                         </p>
-                        <p className="mt-1 text-[11px] opacity-80">
+                        <p className="mt-1 text-[10px] sm:text-[11px] opacity-80">
                           {monthShort} {dayNum} {yearNum}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em]">
-                        <Music className="h-3.5 w-3.5" /> Slide Out Record
+                      <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em]">
+                        <Music className="h-3 w-3 shrink-0" /> Slide Out
                       </span>
                     </div>
                   </button>

@@ -83,8 +83,8 @@ export function GuestInvitePage() {
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
-      {/* Subtle floating quick-share action pill for guests */}
-      <div className="fixed top-3 right-3 z-40 flex items-center gap-2">
+      {/* Subtle floating quick-share action pill respecting mobile safe-area notches */}
+      <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-40 flex items-center gap-2">
         <button
           type="button"
           onClick={() => downloadInviteIcs(invite, buildGuestShareUrl(invite.slug))}
