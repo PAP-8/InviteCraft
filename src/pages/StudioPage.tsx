@@ -42,7 +42,9 @@ import {
   THEME_LIST,
   THEME_PRESETS,
 } from '../data/themes';
+import { fetchAppSettings } from '../services/adminService';
 import { useAuth } from '../services/AuthContext';
+import type { AppSettings } from '../types/admin';
 import { isFirebaseConfigured } from '../services/firebase';
 import {
   fetchInviteBySlug,
@@ -103,7 +105,15 @@ const PREVIEW_FRAMES: {
 export function StudioPage() {
   const { slug: routeSlug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
-  const { user, loading: authLoading, isConfigured: authConfigured, loginWithGoogle } = useAuth();
+  const {
+    user,
+    isAdmin,
+    isBlocked,
+    loading: authLoading,
+    isConfigured: authConfigured,
+    loginWithGoogle,
+  } = useAuth();
+  const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -132,6 +142,10 @@ export function StudioPage() {
       ? `Editing ${invite.content.honorees} — InviteCraft Studio`
       : 'Builder Studio — InviteCraft';
   }, [invite.content.honorees]);
+
+  useEffect(() => {
+    fetchAppSettings().then(setAppSettings).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -494,6 +508,47 @@ export function StudioPage() {
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  // Block suspended accounts or non-admins during maintenance mode
+  if (isBlocked) {
+    return (
+      <main className="flex min-h-[100dvh] w-full items-center justify-center bg-slate-50 px-4 py-10">
+        <div className="w-full max-w-md rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-sm space-y-4">
+          <h1 className="text-2xl font-bold text-slate-900">Account Suspended</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Your account has been temporarily blocked by an administrator. Please contact the site
+            admin if you believe this is a mistake.
+          </p>
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Home
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (appSettings?.maintenanceMode && !isAdmin) {
+    return (
+      <main className="flex min-h-[100dvh] w-full items-center justify-center bg-slate-50 px-4 py-10">
+        <div className="w-full max-w-md rounded-3xl border border-amber-200 bg-white p-8 text-center shadow-sm space-y-4">
+          <h1 className="text-2xl font-bold text-slate-900">Studio Under Maintenance</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            The Builder Studio is temporarily restricted to administrators while updates are in
+            progress. Published guest invitations remain live.
+          </p>
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-slate-900 px-6 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Home
           </Link>
         </div>
       </main>

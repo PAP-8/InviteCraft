@@ -7,6 +7,7 @@ import {
   Lock,
   Plus,
   RotateCcw,
+  Shield,
   Sparkles,
   Trash2,
   Upload,
@@ -24,7 +25,9 @@ import {
   THEME_LIST,
   THEME_PRESETS,
 } from '../data/themes';
+import { fetchAppSettings } from '../services/adminService';
 import { useAuth } from '../services/AuthContext';
+import type { AppSettings } from '../types/admin';
 import {
   deletePublishedInvite,
   loadLocalInvites,
@@ -52,8 +55,9 @@ const INTERACTIVE_LAYOUT_IDS: LayoutId[] = [
  */
 export function HomePage() {
   const navigate = useNavigate();
-  const { user, isConfigured } = useAuth();
+  const { user, isAdmin, isConfigured } = useAuth();
   const importRef = useRef<HTMLInputElement | null>(null);
+  const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
 
   const [invites, setInvites] = useState<InviteConfig[]>(() => loadLocalInvites());
   const [authOpen, setAuthOpen] = useState(false);
@@ -67,6 +71,7 @@ export function HomePage() {
 
   useEffect(() => {
     document.title = 'InviteCraft — Digital Invitation Studio';
+    fetchAppSettings().then(setAppSettings).catch(() => {});
   }, []);
 
   // Allow Escape to cancel the delete confirmation modal.
@@ -233,6 +238,16 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition"
+                title="Open Admin Panel"
+              >
+                <Shield className="h-4 w-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -275,6 +290,13 @@ export function HomePage() {
           </div>
         </div>
       </header>
+
+      {/* Optional site-wide announcement banner configured in Admin Panel */}
+      {appSettings?.announcementEnabled && appSettings.announcementMessage && (
+        <div className="bg-slate-900 px-4 py-2 text-center text-xs font-medium text-amber-200">
+          {appSettings.announcementMessage}
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14">
         {/* Hero */}

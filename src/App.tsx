@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './services/AuthContext';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { GuestInvitePage } from './pages/GuestInvitePage';
 import { HomePage } from './pages/HomePage';
 import { RsvpDashboardPage } from './pages/RsvpDashboardPage';
@@ -17,6 +18,7 @@ export default function App() {
             <Route path="/edit/:slug" element={<StudioPage />} />
             <Route path="/i/:slug" element={<GuestInvitePage />} />
             <Route path="/rsvp/:slug" element={<RsvpDashboardPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

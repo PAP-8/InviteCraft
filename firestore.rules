@@ -2,28 +2,88 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Helper: checks protected default Super Admin emails or promoted admin role in /users
+    function isDefaultAdmin() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'pushkar28042009@gmail.com',
+          'ppatil2804@gmail.com'
+        ];
+    }
+
+    function isAdmin() {
+      return isDefaultAdmin()
+        || (
+          request.auth != null
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super-admin']
+        );
+    }
+
+    function isNotBlocked() {
+      return request.auth != null
+        && (
+          !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status != 'blocked'
+        );
+    }
+
+    // User directory for Admin Panel user management
+    match /users/{uid} {
+      // Users can read their own profile; admins can read all user records
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+
+      // Users can create/update their own profile metadata, but cannot self-promote or unblock
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && (
+          isDefaultAdmin()
+          || (request.resource.data.role == 'user' && request.resource.data.status == 'active')
+        );
+
+      allow update: if isAdmin()
+        || (
+          request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.status == resource.data.status
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // Global platform settings managed from Admin Panel
+    match /appConfig/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Public invitations collection keyed by unique URL slug
     match /invitations/{slug} {
       // Anyone with the invitation link can view a published invitation
       allow read: if true;
 
-      // Must be signed in (Google Auth) to create an invitation owned by the user
-      allow create: if request.auth != null
+      // Signed-in, non-blocked users (or admins) can create their own invitations
+      allow create: if isNotBlocked()
         && request.resource.data.slug == slug
-        && request.resource.data.ownerUid == request.auth.uid
+        && (request.resource.data.ownerUid == request.auth.uid || isAdmin())
         && request.resource.data.content.honorees is string
         && request.resource.data.content.date is string;
 
-      // Only the invitation owner can edit or delete their invitation
-      // (Legacy docs without ownerUid can be claimed/updated by a signed-in host)
-      allow update: if request.auth != null
-        && request.resource.data.slug == slug
+      // Owner or Admin can edit/delete invitations
+      allow update: if (isAdmin() || (
+        isNotBlocked()
         && (!('ownerUid' in resource.data) || resource.data.ownerUid == request.auth.uid)
+      ))
+        && request.resource.data.slug == slug
         && request.resource.data.content.honorees is string
         && request.resource.data.content.date is string;
 
-      allow delete: if request.auth != null
-        && (!('ownerUid' in resource.data) || resource.data.ownerUid == request.auth.uid);
+      allow delete: if isAdmin() || (
+        isNotBlocked()
+        && (!('ownerUid' in resource.data) || resource.data.ownerUid == request.auth.uid)
+      );
 
       // Guest RSVPs stored in a subcollection under each invitation
       match /rsvps/{rsvpId} {
@@ -36,12 +96,14 @@ service cloud.firestore {
           && request.resource.data.guestCount >= 1
           && request.resource.data.guestCount <= 20;
 
-        // Only the invitation owner can read, update, or remove submitted RSVPs
-        allow read, update, delete: if request.auth != null
+        // Owner or Admin can read, update, or remove submitted RSVPs
+        allow read, update, delete: if isAdmin() || (
+          request.auth != null
           && (
             !('ownerUid' in get(/databases/$(database)/documents/invitations/$(slug)).data)
             || get(/databases/$(database)/documents/invitations/$(slug)).data.ownerUid == request.auth.uid
-          );
+          )
+        );
       }
     }
   }

@@ -1,0 +1,30 @@
+/**
+ * Strict schema for InviteCraft user accounts and platform admin settings.
+ */
+
+export type UserRole = 'super-admin' | 'admin' | 'user';
+
+export type UserStatus = 'active' | 'blocked';
+
+export interface UserAccount {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  role: UserRole;
+  status: UserStatus;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export interface AppSettings {
+  /** Optional site-wide announcement shown as a slim banner on the Home Hub. */
+  announcementEnabled: boolean;
+  announcementMessage: string;
+  /** When enabled, only admins can open Builder Studio or publish invites. */
+  maintenanceMode: boolean;
+  /** Allows new users to create invitations (admins are always allowed). */
+  allowNewInvitations: boolean;
+  updatedAt: string;
+  updatedBy?: string;
+}
