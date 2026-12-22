@@ -62,6 +62,19 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(28px) scale(0.96)' },
           '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
+        'spin-slow': {
+          '0%': { transform: 'rotate(0deg)' },
+          '100%': { transform: 'rotate(360deg)' },
+        },
+        'stamp-in': {
+          '0%': { opacity: '0', transform: 'scale(2.1) rotate(-18deg)' },
+          '65%': { opacity: '1', transform: 'scale(0.95) rotate(-8deg)' },
+          '100%': { opacity: '1', transform: 'scale(1) rotate(-10deg)' },
+        },
+        'ribbon-bounce': {
+          '0%, 100%': { transform: 'translateY(0) scale(1)' },
+          '50%': { transform: 'translateY(-4px) scale(1.04)' },
+        },
       },
       animation: {
         'confetti-fall': 'confetti-fall 4.8s linear infinite',
@@ -76,6 +89,9 @@ export default {
         'slide-in-left': 'slide-in-left 0.65s cubic-bezier(0.22, 1, 0.36, 1) both',
         'slide-in-right': 'slide-in-right 0.65s cubic-bezier(0.22, 1, 0.36, 1) both',
         'letter-unfold': 'letter-unfold 0.7s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'spin-slow': 'spin-slow 9s linear infinite',
+        'stamp-in': 'stamp-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'ribbon-bounce': 'ribbon-bounce 2.2s ease-in-out infinite',
       },
     },
   },

@@ -144,6 +144,59 @@ export function LayoutWireframe({ layoutId, active = false }: LayoutWireframePro
     );
   }
 
+  if (layoutId === 'curtain-reveal') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="76" height="50" rx="5" fill="#ffffff" stroke={stroke} strokeWidth="1.4" />
+        <rect x="2" y="2" width="24" height="50" rx="4" fill={fill} opacity="0.85" />
+        <rect x="54" y="2" width="24" height="50" rx="4" fill={fill} opacity="0.85" />
+        <line x1="10" y1="2" x2="10" y2="52" stroke="#ffffff" strokeWidth="1" opacity="0.4" />
+        <line x1="18" y1="2" x2="18" y2="52" stroke="#ffffff" strokeWidth="1" opacity="0.4" />
+        <line x1="62" y1="2" x2="62" y2="52" stroke="#ffffff" strokeWidth="1" opacity="0.4" />
+        <line x1="70" y1="2" x2="70" y2="52" stroke="#ffffff" strokeWidth="1" opacity="0.4" />
+        <circle cx="40" cy="27" r="6" fill={fill} opacity="0.35" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'gift-box-ribbon') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="14" y="16" width="52" height="32" rx="4" fill={soft} stroke={stroke} strokeWidth="1.5" />
+        <rect x="36" y="16" width="8" height="32" fill={fill} opacity="0.8" />
+        <rect x="14" y="28" width="52" height="7" fill={fill} opacity="0.8" />
+        <ellipse cx="34" cy="12" rx="7" ry="4.5" transform="rotate(-18 34 12)" fill="none" stroke={stroke} strokeWidth="1.6" />
+        <ellipse cx="46" cy="12" rx="7" ry="4.5" transform="rotate(18 46 12)" fill="none" stroke={stroke} strokeWidth="1.6" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'passport-stamp') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <rect x="18" y="3" width="44" height="48" rx="4" fill={fill} opacity="0.85" stroke={stroke} strokeWidth="1.4" />
+        <rect x="23" y="8" width="34" height="38" rx="2" fill="none" stroke="#ffffff" strokeWidth="0.9" opacity="0.55" />
+        <circle cx="40" cy="25" r="9" fill="none" stroke="#ffffff" strokeWidth="1.2" opacity="0.9" />
+        <line x1="31" y1="25" x2="49" y2="25" stroke="#ffffff" strokeWidth="0.9" opacity="0.8" />
+        <rect x="29" y="38" width="22" height="3" rx="1" fill="#ffffff" opacity="0.8" />
+      </svg>
+    );
+  }
+
+  if (layoutId === 'vinyl-record') {
+    return (
+      <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">
+        <circle cx="52" cy="27" r="19" fill={fill} stroke={stroke} strokeWidth="1.2" />
+        <circle cx="52" cy="27" r="11" fill="none" stroke="#ffffff" strokeWidth="0.7" opacity="0.35" />
+        <circle cx="52" cy="27" r="6" fill={soft} />
+        <circle cx="52" cy="27" r="1.8" fill={stroke} />
+        <rect x="10" y="7" width="38" height="40" rx="3" fill={soft} stroke={stroke} strokeWidth="1.5" />
+        <rect x="16" y="16" width="26" height="4.5" rx="1.5" fill={fill} />
+        <rect x="16" y="24" width="18" height="3" rx="1" fill={fill} opacity="0.5" />
+      </svg>
+    );
+  }
+
   // classic-centered
   return (
     <svg viewBox="0 0 80 54" className="h-11 w-16 shrink-0" aria-hidden="true">

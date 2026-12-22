@@ -55,11 +55,9 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
   const [calendarToast, setCalendarToast] = useState<string | null>(null);
   const [envelopeOpened, setEnvelopeOpened] = useState(false);
 
-  // Reset the interactive envelope seal whenever switching into the Envelope layout.
+  // Shared open/closed state for all interactive tap-to-reveal designs.
   useEffect(() => {
-    if (style.layoutId === 'envelope-seal') {
-      setEnvelopeOpened(false);
-    }
+    setEnvelopeOpened(false);
   }, [style.layoutId]);
 
   useEffect(() => {
@@ -121,6 +119,16 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
   const isMagazineLayout = layoutId === 'magazine-cover';
   const isEnvelopeLayout = layoutId === 'envelope-seal';
   const isTimelineStoryLayout = layoutId === 'timeline-story';
+  const isCurtainLayout = layoutId === 'curtain-reveal';
+  const isGiftBoxLayout = layoutId === 'gift-box-ribbon';
+  const isPassportLayout = layoutId === 'passport-stamp';
+  const isVinylLayout = layoutId === 'vinyl-record';
+  const isInteractiveRevealLayout =
+    isEnvelopeLayout ||
+    isCurtainLayout ||
+    isGiftBoxLayout ||
+    isPassportLayout ||
+    isVinylLayout;
   const isCustomHeaderLayout =
     isFullBleedLayout ||
     isMinimalGridLayout ||
@@ -128,8 +136,8 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
     isBentoLayout ||
     isPolaroidLayout ||
     isMagazineLayout ||
-    isEnvelopeLayout ||
-    isTimelineStoryLayout;
+    isTimelineStoryLayout ||
+    isInteractiveRevealLayout;
 
   // Extract concise day/month tokens for Swiss Poster, Ticket Stub, and Bento date tiles.
   const parsedDate = content.date && /^\d{4}-\d{2}-\d{2}$/.test(content.date)
@@ -1067,6 +1075,515 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
             </header>
           )}
 
+          {/* ================= LAYOUT 11: VELVET THEATRE CURTAIN REVEAL ================= */}
+          {isCurtainLayout && (
+            <header className="px-5 sm:px-10 pt-8 pb-4">
+              {!envelopeOpened ? (
+                <div className="mx-auto max-w-xl py-4 sm:py-8 text-center animate-scale-in">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(true)}
+                    className="group relative flex min-h-[290px] sm:min-h-[340px] w-full flex-col items-center justify-center overflow-hidden rounded-3xl border-2 px-6 py-10 shadow-2xl transition duration-500 hover:scale-[1.01] focus:outline-none focus:ring-2"
+                    style={{
+                      borderColor: `${style.accentColor}AA`,
+                      backgroundColor: isDark ? '#0B0D12' : '#1E1118',
+                    }}
+                  >
+                    {/* Left pleated curtain */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/2 transition-transform duration-700 group-hover:-translate-x-5"
+                      style={{
+                        background: `repeating-linear-gradient(90deg, ${style.primaryColor} 0px, ${style.primaryColor} 22px, rgba(0,0,0,0.32) 32px, ${style.primaryColor} 42px)`,
+                        borderRight: `2px solid ${style.accentColor}`,
+                      }}
+                    />
+                    {/* Right pleated curtain */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 w-1/2 transition-transform duration-700 group-hover:translate-x-5"
+                      style={{
+                        background: `repeating-linear-gradient(90deg, ${style.primaryColor} 0px, ${style.primaryColor} 22px, rgba(0,0,0,0.32) 32px, ${style.primaryColor} 42px)`,
+                        borderLeft: `2px solid ${style.accentColor}`,
+                      }}
+                    />
+                    {/* Top stage valance */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 inset-x-0 h-5 shadow-md"
+                      style={{ backgroundColor: style.accentColor, opacity: 0.9 }}
+                    />
+                    <div className="relative z-10 flex flex-col items-center gap-4 text-white">
+                      <span
+                        className="rounded-full border px-4 py-1 text-[10px] font-bold uppercase tracking-[0.26em] backdrop-blur-sm"
+                        style={{
+                          borderColor: `${style.accentColor}BB`,
+                          backgroundColor: 'rgba(0,0,0,0.45)',
+                        }}
+                      >
+                        The Grand Reveal
+                      </span>
+                      <span
+                        className={`${font.headingClass} text-3xl sm:text-4xl font-bold drop-shadow-lg`}
+                      >
+                        {content.honorees || 'You Are Invited'}
+                      </span>
+                      <span
+                        className="inline-flex min-h-[44px] items-center rounded-full px-6 text-xs font-bold uppercase tracking-[0.22em] shadow-xl animate-seal-pulse transition group-hover:scale-105"
+                        style={{ backgroundColor: style.accentColor, color: '#0F1117' }}
+                      >
+                        Part the Curtains
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center animate-letter-unfold space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(false)}
+                    className="inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-[11px] font-semibold uppercase tracking-widest opacity-70 hover:opacity-100 transition"
+                    style={{ borderColor: `${style.accentColor}77` }}
+                  >
+                    Replay Curtain Reveal
+                  </button>
+                  {cover && (
+                    <div
+                      className="mx-auto max-w-[300px] aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-xl border shadow-md"
+                      style={{ borderColor: `${style.accentColor}88` }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] opacity-70">
+                    {content.title || 'You Are Invited'}
+                  </p>
+                  <h1
+                    className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  <OrnamentDivider themeId={themeId} color={style.accentColor} />
+                  {content.description && (
+                    <p className="mx-auto max-w-prose text-sm sm:text-base leading-relaxed opacity-80 break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Open Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </header>
+          )}
+
+          {/* ================= LAYOUT 12: GIFT BOX & RIBBON UNWRAP ================= */}
+          {isGiftBoxLayout && (
+            <header className="px-5 sm:px-10 pt-8 pb-4">
+              {!envelopeOpened ? (
+                <div className="mx-auto max-w-md py-6 sm:py-10 text-center space-y-5 animate-scale-in">
+                  <p className="text-xs font-semibold uppercase tracking-[0.26em] opacity-70">
+                    A Special Surprise Awaits
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(true)}
+                    className="group relative mx-auto flex aspect-[5/4] w-full flex-col items-center justify-center rounded-3xl border-2 p-8 shadow-2xl transition duration-500 hover:scale-[1.03] focus:outline-none focus:ring-2 overflow-hidden"
+                    style={{
+                      borderColor: `${style.accentColor}99`,
+                      backgroundColor: isDark ? '#1a1e29' : '#ffffff',
+                    }}
+                  >
+                    {/* Vertical satin ribbon */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-10 sm:w-12 opacity-90 transition duration-500 group-hover:scale-x-110"
+                      style={{ backgroundColor: style.primaryColor }}
+                    />
+                    {/* Horizontal satin ribbon */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-10 sm:h-12 opacity-90 transition duration-500 group-hover:scale-y-110"
+                      style={{ backgroundColor: style.primaryColor }}
+                    />
+                    {/* Center bow emblem */}
+                    <div className="relative z-10 flex flex-col items-center gap-3">
+                      <span
+                        className="flex h-20 w-20 items-center justify-center rounded-full border-4 shadow-xl animate-ribbon-bounce"
+                        style={{
+                          backgroundColor: style.accentColor,
+                          borderColor: isDark ? '#0F1117' : '#ffffff',
+                          color: '#ffffff',
+                        }}
+                      >
+                        <Gift className="h-9 w-9" />
+                      </span>
+                      <span
+                        className="rounded-full px-5 py-2 text-xs font-bold uppercase tracking-[0.22em] shadow-md"
+                        style={{
+                          backgroundColor: isDark ? '#0F1117' : '#ffffff',
+                          color: style.primaryColor,
+                        }}
+                      >
+                        Tap to Unwrap Gift
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center animate-letter-unfold space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(false)}
+                    className="inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-[11px] font-semibold uppercase tracking-widest opacity-70 hover:opacity-100 transition"
+                    style={{ borderColor: `${style.accentColor}77` }}
+                  >
+                    Replay Gift Unwrap
+                  </button>
+                  {cover && (
+                    <div
+                      className="mx-auto max-w-[300px] aspect-[4/5] overflow-hidden rounded-3xl border shadow-md"
+                      style={{ borderColor: `${style.accentColor}88` }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] opacity-70">
+                    {content.title || 'You Are Invited'}
+                  </p>
+                  <h1
+                    className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  <OrnamentDivider themeId={themeId} color={style.accentColor} />
+                  {content.description && (
+                    <p className="mx-auto max-w-prose text-sm sm:text-base leading-relaxed opacity-80 break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Open Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </header>
+          )}
+
+          {/* ================= LAYOUT 13: TRAVEL PASSPORT STAMP ================= */}
+          {isPassportLayout && (
+            <header className="px-5 sm:px-10 pt-8 pb-4">
+              {!envelopeOpened ? (
+                <div className="mx-auto max-w-sm py-6 sm:py-10 text-center animate-scale-in">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(true)}
+                    className="group relative flex aspect-[3/4] w-full flex-col items-center justify-between rounded-r-3xl rounded-l-lg border-l-8 p-7 sm:p-9 shadow-2xl transition duration-500 hover:scale-[1.02] hover:-rotate-1 focus:outline-none focus:ring-2"
+                    style={{
+                      backgroundColor: style.primaryColor,
+                      borderColor: style.accentColor,
+                      color: buttonTextColor,
+                    }}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-4 rounded-xl border border-dashed opacity-45"
+                      style={{ borderColor: buttonTextColor }}
+                    />
+                    <div className="relative z-10 space-y-1">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-80">
+                        Official Invitation
+                      </p>
+                      <p className={`${font.headingClass} text-2xl sm:text-3xl font-bold tracking-[0.14em]`}>
+                        PASSPORT
+                      </p>
+                    </div>
+
+                    <div
+                      className="relative z-10 flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 border-dashed animate-stamp-in"
+                      style={{ borderColor: buttonTextColor }}
+                    >
+                      <span className="text-[9px] font-bold uppercase tracking-[0.22em]">
+                        {monthShort} {dayNum}
+                      </span>
+                      <span className={`${font.headingClass} text-2xl font-bold`}>
+                        {yearNum || 'VIP'}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase tracking-[0.22em]">
+                        INVITED
+                      </span>
+                    </div>
+
+                    <div className="relative z-10 space-y-2">
+                      <p className={`${font.headingClass} text-xl font-semibold leading-tight`}>
+                        {content.honorees || 'Honoree Names'}
+                      </p>
+                      <span
+                        className="inline-flex min-h-[40px] items-center rounded-full px-5 text-[11px] font-bold uppercase tracking-[0.22em] shadow-md transition group-hover:scale-105"
+                        style={{ backgroundColor: buttonTextColor, color: style.primaryColor }}
+                      >
+                        Stamp &amp; Open
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center animate-letter-unfold space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(false)}
+                    className="inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-[11px] font-semibold uppercase tracking-widest opacity-70 hover:opacity-100 transition"
+                    style={{ borderColor: `${style.accentColor}77` }}
+                  >
+                    Replay Passport Stamp
+                  </button>
+                  {cover && (
+                    <div
+                      className="mx-auto max-w-[300px] aspect-[4/5] overflow-hidden rounded-2xl border shadow-md"
+                      style={{ borderColor: `${style.accentColor}88` }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+                  <span
+                    className="inline-block rounded-full border border-dashed px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.24em] animate-stamp-in"
+                    style={{ borderColor: style.primaryColor, color: style.primaryColor }}
+                  >
+                    ✓ Approved · {monthShort} {dayNum}
+                  </span>
+                  <h1
+                    className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  {content.description && (
+                    <p className="mx-auto max-w-prose text-sm sm:text-base leading-relaxed opacity-80 break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Open Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </header>
+          )}
+
+          {/* ================= LAYOUT 14: SPINNING VINYL GATEFOLD ================= */}
+          {isVinylLayout && (
+            <header className="px-5 sm:px-10 pt-8 pb-4">
+              {!envelopeOpened ? (
+                <div className="mx-auto max-w-lg py-6 sm:py-10 text-center space-y-6 animate-scale-in">
+                  <p className="text-xs font-semibold uppercase tracking-[0.26em] opacity-70">
+                    Press Play on the Celebration
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(true)}
+                    className="group relative mx-auto flex w-full max-w-[360px] items-center justify-start focus:outline-none"
+                  >
+                    {/* Peeking spinning vinyl disc */}
+                    <div
+                      aria-hidden="true"
+                      className="ml-auto mr-0 flex h-44 w-44 sm:h-52 sm:w-52 items-center justify-center rounded-full border-4 border-slate-800 bg-slate-950 shadow-2xl animate-spin-slow transition-transform duration-500 group-hover:translate-x-5"
+                      style={{
+                        background:
+                          'repeating-radial-gradient(circle, #0f172a 0px, #0f172a 3px, #1e293b 4px, #0f172a 7px)',
+                      }}
+                    >
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-full border-2"
+                        style={{ backgroundColor: style.accentColor, borderColor: '#ffffff88' }}
+                      >
+                        <span className="h-3.5 w-3.5 rounded-full bg-slate-950" />
+                      </div>
+                    </div>
+
+                    {/* Album Sleeve Cover */}
+                    <div
+                      className="absolute left-0 flex h-48 w-48 sm:h-56 sm:w-56 flex-col justify-between rounded-xl border p-5 text-left shadow-2xl"
+                      style={{
+                        backgroundColor: style.primaryColor,
+                        borderColor: `${style.accentColor}88`,
+                        color: buttonTextColor,
+                      }}
+                    >
+                      <span className="text-[10px] font-bold uppercase tracking-[0.24em] opacity-80">
+                        {EVENT_TYPE_LABELS[invite.eventType]} LP
+                      </span>
+                      <div>
+                        <p className={`${font.headingClass} text-2xl font-bold leading-tight break-words`}>
+                          {content.honorees || 'Honorees'}
+                        </p>
+                        <p className="mt-1 text-[11px] opacity-80">
+                          {monthShort} {dayNum} {yearNum}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em]">
+                        <Music className="h-3.5 w-3.5" /> Slide Out Record
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center animate-letter-unfold space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setEnvelopeOpened(false)}
+                    className="inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-[11px] font-semibold uppercase tracking-widest opacity-70 hover:opacity-100 transition"
+                    style={{ borderColor: `${style.accentColor}77` }}
+                  >
+                    Replay Vinyl Reveal
+                  </button>
+                  {cover && (
+                    <div
+                      className="mx-auto max-w-[300px] aspect-square overflow-hidden rounded-full border-4 shadow-xl"
+                      style={{ borderColor: style.primaryColor }}
+                    >
+                      <img
+                        src={cover.url}
+                        alt={cover.alt || `${content.honorees} cover`}
+                        className={`h-full w-full ${coverFitClass} ${coverFocalClass}`}
+                      />
+                    </div>
+                  )}
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] opacity-70">
+                    Now Playing · {content.title || 'You Are Invited'}
+                  </p>
+                  <h1
+                    className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
+                    style={{ color: style.primaryColor }}
+                  >
+                    {content.honorees || 'Honoree Names'}
+                  </h1>
+                  {content.tagline && (
+                    <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
+                      {content.tagline}
+                    </p>
+                  )}
+                  {content.description && (
+                    <p className="mx-auto max-w-prose text-sm sm:text-base leading-relaxed opacity-80 break-words">
+                      {content.description}
+                    </p>
+                  )}
+                  <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCalendar}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition hover:scale-[1.03]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
+                    >
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
+                      Add to Calendar
+                    </button>
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs sm:text-sm font-semibold transition hover:opacity-80"
+                        style={{ borderColor: `${style.primaryColor}88`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" />
+                        Open Map
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </header>
+          )}
+
           {/* ================= SHARED INNER BODY CONTAINER ================= */}
           <div
             className={
@@ -1079,7 +1596,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
             style={
               isBentoLayout
                 ? { backgroundColor: surfaceBg, borderColor: `${style.accentColor}55` }
-                : isEnvelopeLayout && !envelopeOpened
+                : isInteractiveRevealLayout && !envelopeOpened
                   ? { display: 'none' }
                   : undefined
             }

@@ -79,6 +79,30 @@ export const LAYOUT_OPTIONS: LayoutMeta[] = [
     tagline: 'Vertical milestone spine with pulse nodes',
     bestFor: 'Anniversaries & Journeys',
   },
+  {
+    id: 'curtain-reveal',
+    name: 'Velvet Curtain Reveal',
+    tagline: 'Tap to part pleated theatre curtains',
+    bestFor: 'Grand Weddings & Galas',
+  },
+  {
+    id: 'gift-box-ribbon',
+    name: 'Gift Box & Ribbon',
+    tagline: 'Interactive ribbon bow unwrap animation',
+    bestFor: 'Birthdays & Showers',
+  },
+  {
+    id: 'passport-stamp',
+    name: 'Travel Passport',
+    tagline: 'Tap to stamp & open booklet invite',
+    bestFor: 'Destination Weddings',
+  },
+  {
+    id: 'vinyl-record',
+    name: 'Spinning Vinyl Sleeve',
+    tagline: 'Animated spinning record gatefold reveal',
+    bestFor: 'Parties & Milestone Nights',
+  },
 ];
 
 export interface FontPairingMeta {

@@ -28,7 +28,11 @@ export type LayoutId =
   | 'polaroid-scrapbook'
   | 'magazine-cover'
   | 'envelope-seal'
-  | 'timeline-story';
+  | 'timeline-story'
+  | 'curtain-reveal'
+  | 'gift-box-ribbon'
+  | 'passport-stamp'
+  | 'vinyl-record';
 
 export type FontPairingId =
   | 'royal-serif'
