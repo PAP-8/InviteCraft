@@ -179,9 +179,11 @@ export function HomePage() {
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3">
           <Link to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-amber-300 shadow-sm">
-              <Sparkles className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo-mark.png"
+              alt="InviteCraft logo"
+              className="h-10 w-10 shrink-0 object-contain drop-shadow-sm"
+            />
             <div className="min-w-0">
               <span className="block text-base font-bold tracking-tight text-slate-900">
                 InviteCraft
@@ -680,7 +682,17 @@ export function HomePage() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500 px-4">
-        InviteCraft — Built with React, Vite, Tailwind CSS & Firebase. Works offline out of the box.
+        <div className="flex flex-col items-center gap-2">
+          <img
+            src="/logo-mark.png"
+            alt="InviteCraft logo"
+            className="h-7 w-7 object-contain opacity-90"
+          />
+          <p>
+            InviteCraft — Built with React, Vite, Tailwind CSS &amp; Firebase. Works offline out of
+            the box.
+          </p>
+        </div>
       </footer>
 
       <HostAuthModal
