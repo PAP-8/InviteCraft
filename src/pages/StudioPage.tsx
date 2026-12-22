@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   FileJson,
+  FileText,
   Image as ImageIcon,
   LayoutTemplate,
   Link2,
@@ -20,6 +21,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Printer,
   Save,
   Share2,
   Smartphone,
@@ -67,6 +69,7 @@ import type {
   ThemeId,
 } from '../types/invite';
 import { compressImageFile } from '../utils/imageCompression';
+import { downloadInvitePosterPng, printInviteAsPdf } from '../utils/posterExport';
 import {
   buildGuestShareUrl,
   buildWhatsAppShareUrl,
@@ -140,6 +143,7 @@ export function StudioPage() {
     mode: 'firestore' | 'local';
   } | null>(null);
   const [galleryBusy, setGalleryBusy] = useState(false);
+  const [exportingPng, setExportingPng] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' | 'info' } | null>(null);
 
   const showToast = (message: string, tone: 'success' | 'error' | 'info' = 'success') => {
@@ -395,6 +399,33 @@ export function StudioPage() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     showToast('Exported JSON config.');
+  };
+
+  const handleDownloadPng = async () => {
+    setExportingPng(true);
+    try {
+      await downloadInvitePosterPng({
+        ...invite,
+        slug: slugify(slugInput) || invite.slug,
+      });
+      showToast('Downloaded high-res PNG poster (1080×1350).');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'PNG export failed.', 'error');
+    } finally {
+      setExportingPng(false);
+    }
+  };
+
+  const handleExportPdf = () => {
+    try {
+      printInviteAsPdf({
+        ...invite,
+        slug: slugify(slugInput) || invite.slug,
+      });
+      showToast('Opening print-ready PDF preview...');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'PDF export failed.', 'error');
+    }
   };
 
   const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1734,6 +1765,39 @@ export function StudioPage() {
                   </div>
                 </div>
 
+                {/* Export Poster PNG & Print-Ready PDF */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <FileText className="h-4 w-4" /> Export Image &amp; PDF
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Download a 1080×1350 PNG poster for WhatsApp/Instagram or open a print-ready A4
+                    PDF to save or print.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={exportingPng}
+                      onClick={handleDownloadPng}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      {exportingPng ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <ImageIcon className="h-4 w-4" />
+                      )}
+                      {exportingPng ? 'Rendering...' : 'Download PNG'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportPdf}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <Printer className="h-4 w-4" /> Export PDF
+                    </button>
+                  </div>
+                </div>
+
                 {/* JSON Config Backup / Import */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -1803,15 +1867,41 @@ export function StudioPage() {
               })}
             </div>
 
-            <Link
-              to={`/i/${slugify(slugInput) || invite.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleSaveDraft}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-            >
-              Open Guest View <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                disabled={exportingPng}
+                onClick={handleDownloadPng}
+                title="Download 1080×1350 PNG poster"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 sm:px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+              >
+                {exportingPng ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ImageIcon className="h-3.5 w-3.5" />
+                )}
+                <span>PNG</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                title="Export print-ready PDF"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 sm:px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>PDF</span>
+              </button>
+              <Link
+                to={`/i/${slugify(slugInput) || invite.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleSaveDraft}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              >
+                <span className="hidden sm:inline">Open Guest View</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
           {/* Preview Canvas */}
@@ -1930,6 +2020,29 @@ export function StudioPage() {
                     Open Invite <ExternalLink className="h-4 w-4" />
                   </Link>
                 )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={exportingPng}
+                  onClick={handleDownloadPng}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+                >
+                  {exportingPng ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ImageIcon className="h-4 w-4" />
+                  )}
+                  Download PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  <Printer className="h-4 w-4" /> Export PDF
+                </button>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
