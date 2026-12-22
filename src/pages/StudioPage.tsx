@@ -36,6 +36,7 @@ import {
   BACKGROUND_PATTERNS,
   EVENT_TYPE_LABELS,
   FONT_PAIRINGS,
+  THEME_FILTER_OPTIONS,
   THEME_LIST,
   THEME_PRESETS,
 } from '../data/themes';
@@ -111,6 +112,7 @@ export function StudioPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
   const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [designFilter, setDesignFilter] = useState<'all' | EventType>('all');
   const [slugInput, setSlugInput] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -618,42 +620,82 @@ export function StudioPage() {
                   </select>
                 </div>
 
-                <div>
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2.5">
-                    Theme Presets
-                  </span>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                      Choose a Design ({THEME_LIST.length})
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {THEME_FILTER_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setDesignFilter(opt.id)}
+                        className={`min-h-[34px] rounded-full px-3 text-[11px] font-semibold shrink-0 transition ${
+                          designFilter === opt.id
+                            ? 'bg-slate-900 text-white'
+                            : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                   <div className="grid grid-cols-1 gap-2.5">
-                    {THEME_LIST.map((preset) => {
+                    {THEME_LIST.filter(
+                      (preset) => designFilter === 'all' || preset.recommendedFor === designFilter
+                    ).map((preset) => {
                       const active = invite.themeId === preset.id;
+                      const font = FONT_PAIRINGS[preset.style.fontPairing];
                       return (
                         <button
                           key={preset.id}
                           type="button"
                           onClick={() => applyThemePreset(preset.id)}
-                          className={`w-full rounded-2xl border p-3.5 text-left transition min-h-[44px] ${
+                          className={`w-full overflow-hidden rounded-2xl border text-left transition min-h-[44px] flex items-stretch ${
                             active
                               ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
                               : 'border-slate-200 bg-white hover:border-slate-400'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-slate-900">{preset.name}</span>
-                            <div className="flex items-center gap-1">
-                              {preset.swatches.map((hex) => (
-                                <span
-                                  key={hex}
-                                  className="h-4 w-4 rounded-full border border-black/15"
-                                  style={{ backgroundColor: hex }}
-                                />
-                              ))}
-                            </div>
+                          <div
+                            className="flex w-16 shrink-0 flex-col items-center justify-center border-r px-1 text-center"
+                            style={{
+                              backgroundColor: preset.style.backgroundColor,
+                              borderColor: `${preset.style.accentColor}44`,
+                            }}
+                          >
+                            <span
+                              className={`${font.headingClass} text-base font-bold leading-none`}
+                              style={{ color: preset.style.primaryColor }}
+                            >
+                              Aa
+                            </span>
+                            <span
+                              className="mt-1.5 h-1 w-6 rounded-full"
+                              style={{ backgroundColor: preset.style.accentColor }}
+                            />
                           </div>
-                          <p className="mt-0.5 text-xs font-medium text-slate-600">
-                            {preset.subtitle}
-                          </p>
-                          <p className="mt-1 text-[11px] text-slate-500 leading-snug">
-                            {preset.description}
-                          </p>
+                          <div className="min-w-0 flex-1 p-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-bold text-slate-900">
+                                {preset.name}
+                              </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {preset.swatches.map((hex) => (
+                                  <span
+                                    key={hex}
+                                    className="h-3.5 w-3.5 rounded-full border border-black/15"
+                                    style={{ backgroundColor: hex }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                            <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                              {preset.subtitle}
+                            </p>
+                          </div>
                         </button>
                       );
                     })}

@@ -2,12 +2,7 @@ import { THEME_PRESETS } from '../data/themes';
 import type { EventType, InviteConfig, ThemeId } from '../types/invite';
 import { generateId, slugify } from './slug';
 
-const VALID_THEMES: ThemeId[] = [
-  'royal-wedding',
-  'engagement-gala',
-  'vibrant-birthday',
-  'classic-minimal',
-];
+const VALID_THEMES = Object.keys(THEME_PRESETS) as ThemeId[];
 
 const VALID_EVENT_TYPES: EventType[] = [
   'wedding',

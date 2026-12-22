@@ -11,7 +11,13 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { BACKGROUND_PATTERNS, EVENT_TYPE_LABELS, FOCAL_POINT_CLASS, FONT_PAIRINGS } from '../data/themes';
+import {
+  BACKGROUND_PATTERNS,
+  EVENT_TYPE_LABELS,
+  FOCAL_POINT_CLASS,
+  FONT_PAIRINGS,
+  isDarkHex,
+} from '../data/themes';
 import type { ImageAsset, InviteConfig } from '../types/invite';
 import { downloadInviteIcs, formatEventDate, formatEventTime } from '../utils/calendar';
 import { buildGuestShareUrl } from '../utils/slug';
@@ -90,14 +96,28 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
   const isEditorial = themeId === 'engagement-gala';
   const isBirthday = themeId === 'vibrant-birthday';
   const isMinimal = themeId === 'classic-minimal';
+  const isArched =
+    themeId === 'royal-wedding' ||
+    themeId === 'sunset-terracotta' ||
+    themeId === 'rose-gold-luxe';
+  const isDark = isDarkHex(style.backgroundColor);
+
+  const surfaceBg = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)';
+  const cardSurfaceBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.70)';
+  const buttonTextColor = isDark ? '#0F1117' : '#ffffff';
 
   const dateDisplay = formatEventDate(content.date);
   const startTimeDisplay = formatEventTime(content.time);
   const endTimeDisplay = formatEventTime(content.endTime);
 
-  const heroGradient = isBirthday
-    ? `linear-gradient(155deg, ${style.backgroundColor} 0%, ${style.accentColor}22 52%, ${style.primaryColor}1A 100%)`
-    : undefined;
+  const heroGradient =
+    isBirthday || themeId === 'lavender-dream'
+      ? `linear-gradient(155deg, ${style.backgroundColor} 0%, ${style.accentColor}22 52%, ${style.primaryColor}1A 100%)`
+      : themeId === 'ocean-breeze'
+        ? `linear-gradient(180deg, ${style.backgroundColor} 0%, ${style.accentColor}18 100%)`
+        : themeId === 'midnight-soiree'
+          ? `radial-gradient(circle at 50% 0%, ${style.accentColor}20 0%, ${style.backgroundColor} 58%)`
+          : undefined;
 
   return (
     <div
@@ -166,15 +186,16 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
         <article
           className={`w-full overflow-hidden animate-scale-in ${
             isMinimal
-              ? 'border border-slate-300 bg-white/95 rounded-none'
+              ? 'border border-slate-300 rounded-none'
               : isBirthday
-                ? 'rounded-[2rem] border-2 shadow-xl bg-white/80 backdrop-blur-sm'
+                ? 'rounded-[2rem] border-2 shadow-xl backdrop-blur-sm'
                 : isEditorial
-                  ? 'rounded-2xl border bg-white/85 backdrop-blur-sm shadow-sm'
-                  : 'rounded-[1.75rem] border bg-white/75 backdrop-blur-sm shadow-xl'
+                  ? 'rounded-2xl border backdrop-blur-sm shadow-sm'
+                  : 'rounded-[1.75rem] border backdrop-blur-sm shadow-xl'
           }`}
           style={{
-            borderColor: isMinimal ? '#cbd5e1' : `${style.accentColor}66`,
+            backgroundColor: isMinimal && !isDark ? 'rgba(255,255,255,0.95)' : surfaceBg,
+            borderColor: isMinimal && !isDark ? '#cbd5e1' : `${style.accentColor}66`,
           }}
         >
           {/* Decorative inner hairline border for Royal Wedding */}
@@ -204,9 +225,9 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   >
                     <div
                       className={`group relative w-full aspect-[4/5] overflow-hidden shadow-md border ${
-                        isRoyal
+                        isArched
                           ? 'rounded-t-[999px] rounded-b-2xl'
-                          : isBirthday
+                          : isBirthday || themeId === 'lavender-dream'
                             ? 'rounded-3xl'
                             : isMinimal
                               ? 'rounded-none'
@@ -274,8 +295,8 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     <button
                       type="button"
                       onClick={handleAddToCalendar}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold text-white shadow-sm transition duration-200 hover:scale-[1.03] hover:opacity-95 active:scale-[0.98]"
-                      style={{ backgroundColor: style.primaryColor }}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs sm:text-sm font-semibold shadow-sm transition duration-200 hover:scale-[1.03] hover:opacity-95 active:scale-[0.98]"
+                      style={{ backgroundColor: style.primaryColor, color: buttonTextColor }}
                     >
                       <CalendarPlus className="h-4 w-4 shrink-0" />
                       Add to Calendar
@@ -379,6 +400,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     primaryColor={style.primaryColor}
                     accentColor={style.accentColor}
                     headingClass={font.headingClass}
+                    isDark={isDark}
                   />
                 </section>
               )}
@@ -404,9 +426,10 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                         key={item.id}
                         style={{
                           borderColor: `${style.accentColor}40`,
+                          backgroundColor: cardSurfaceBg,
                           animationDelay: `${Math.min(idx * 90, 450)}ms`,
                         }}
-                        className="card-lift animate-fade-up grid grid-cols-1 sm:grid-cols-[100px_1fr] gap-2 sm:gap-6 rounded-2xl border p-4 sm:p-5 bg-white/70"
+                        className="card-lift animate-fade-up grid grid-cols-1 sm:grid-cols-[100px_1fr] gap-2 sm:gap-6 rounded-2xl border p-4 sm:p-5"
                       >
                         <div
                           className="text-xs sm:text-sm font-bold uppercase tracking-wider sm:text-right pt-0.5"
@@ -441,8 +464,8 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                 >
                   {sections.showDressCode && (
                     <div
-                      className="card-lift animate-fade-up rounded-2xl border p-6 text-center bg-white/70"
-                      style={{ borderColor: `${style.accentColor}4D` }}
+                      className="card-lift animate-fade-up rounded-2xl border p-6 text-center"
+                      style={{ borderColor: `${style.accentColor}4D`, backgroundColor: cardSurfaceBg }}
                     >
                       <Palette
                         className="mx-auto h-5 w-5 mb-2.5"
@@ -474,8 +497,8 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
 
                   {sections.showGiftNote && (
                     <div
-                      className="card-lift animate-fade-up anim-delay-150 rounded-2xl border p-6 text-center bg-white/70"
-                      style={{ borderColor: `${style.accentColor}4D` }}
+                      className="card-lift animate-fade-up anim-delay-150 rounded-2xl border p-6 text-center"
+                      style={{ borderColor: `${style.accentColor}4D`, backgroundColor: cardSurfaceBg }}
                     >
                       <Gift className="mx-auto h-5 w-5 mb-2.5" style={{ color: style.primaryColor }} />
                       <h3
@@ -556,6 +579,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     primaryColor={style.primaryColor}
                     accentColor={style.accentColor}
                     isPreview={isPreview}
+                    isDark={isDark}
                   />
                 </section>
               )}

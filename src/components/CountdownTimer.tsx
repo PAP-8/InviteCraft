@@ -7,6 +7,7 @@ interface CountdownTimerProps {
   primaryColor: string;
   accentColor: string;
   headingClass: string;
+  isDark?: boolean;
 }
 
 interface TimeLeft {
@@ -38,6 +39,7 @@ export function CountdownTimer({
   primaryColor,
   accentColor,
   headingClass,
+  isDark = false,
 }: CountdownTimerProps) {
   const dates = getInviteEventDates(invite);
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(() =>
@@ -85,7 +87,7 @@ export function CountdownTimer({
           className="card-lift animate-fade-up flex flex-col items-center justify-center rounded-2xl border px-2 py-3 sm:py-4 backdrop-blur-sm"
           style={{
             borderColor: `${accentColor}55`,
-            backgroundColor: 'rgba(255,255,255,0.68)',
+            backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.68)',
             animationDelay: `${idx * 75}ms`,
           }}
         >

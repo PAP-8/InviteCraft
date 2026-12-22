@@ -13,7 +13,14 @@ import {
   Users,
 } from 'lucide-react';
 import { GoogleIcon, HostAuthModal } from '../components/HostAuthModal';
-import { EVENT_TYPE_LABELS, THEME_LIST, THEME_PRESETS } from '../data/themes';
+import {
+  BACKGROUND_PATTERNS,
+  EVENT_TYPE_LABELS,
+  FONT_PAIRINGS,
+  THEME_FILTER_OPTIONS,
+  THEME_LIST,
+  THEME_PRESETS,
+} from '../data/themes';
 import { useAuth } from '../services/AuthContext';
 import {
   deletePublishedInvite,
@@ -40,6 +47,7 @@ export function HomePage() {
   const [invites, setInvites] = useState<InviteConfig[]>(() => loadLocalInvites());
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [designFilter, setDesignFilter] = useState<'all' | EventType>('all');
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -407,42 +415,116 @@ export function HomePage() {
 
         {/* Theme Presets Gallery */}
         <section className="space-y-5">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Start From a Theme Preset
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Switch themes anytime without losing your text, schedule, or uploaded photos.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Choose Your Design ({THEME_LIST.length} Styles)
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Switch designs anytime without losing your text, schedule, or uploaded photos.
+              </p>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {THEME_FILTER_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDesignFilter(opt.id)}
+                  className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold shrink-0 transition ${
+                    designFilter === opt.id
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {THEME_LIST.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleCreateFromTheme(preset.id, preset.recommendedFor)}
-                className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center gap-2 mb-4">
-                    {preset.swatches.map((hex) => (
-                      <span
-                        key={hex}
-                        className="h-8 w-8 rounded-full border border-black/15 shadow-sm"
-                        style={{ backgroundColor: hex }}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            {THEME_LIST.filter(
+              (preset) => designFilter === 'all' || preset.recommendedFor === designFilter
+            ).map((preset, idx) => {
+              const font = FONT_PAIRINGS[preset.style.fontPairing];
+              const pat = BACKGROUND_PATTERNS.find((p) => p.id === preset.style.pattern);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
+                  onClick={() => handleCreateFromTheme(preset.id, preset.recommendedFor)}
+                  className="card-lift animate-fade-up group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm hover:border-slate-400"
+                >
+                  {/* Mini live invitation design preview */}
+                  <div
+                    className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden p-4 text-center"
+                    style={{
+                      backgroundColor: preset.style.backgroundColor,
+                      color: preset.style.textColor,
+                    }}
+                  >
+                    {pat?.className && (
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 ${pat.className}`}
+                        style={{
+                          color: preset.style.accentColor,
+                          opacity: Math.max(0.08, preset.style.overlayIntensity / 100),
+                        }}
                       />
-                    ))}
+                    )}
+                    <div
+                      className="relative z-10 w-full rounded-xl border px-3 py-4 transition duration-300 group-hover:scale-[1.03]"
+                      style={{
+                        borderColor: `${preset.style.accentColor}77`,
+                      }}
+                    >
+                      <span
+                        className="block text-[9px] font-semibold uppercase tracking-[0.22em] opacity-75"
+                        style={{ color: preset.style.accentColor }}
+                      >
+                        {EVENT_TYPE_LABELS[preset.recommendedFor]}
+                      </span>
+                      <span
+                        className={`${font.headingClass} mt-1 block text-xl font-semibold leading-tight`}
+                        style={{ color: preset.style.primaryColor }}
+                      >
+                        A &amp; B
+                      </span>
+                      <span
+                        className="mx-auto mt-2 block h-px w-10"
+                        style={{ backgroundColor: preset.style.accentColor }}
+                      />
+                    </div>
                   </div>
-                  <h3 className="text-base font-bold text-slate-900">{preset.name}</h3>
-                  <p className="text-xs font-medium text-slate-500">{preset.subtitle}</p>
-                  <p className="mt-2 text-xs text-slate-600 leading-relaxed">{preset.description}</p>
-                </div>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:gap-2 transition-all">
-                  Use Theme <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </button>
-            ))}
+
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <h3 className="text-sm font-bold text-slate-900">{preset.name}</h3>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {preset.swatches.map((hex) => (
+                            <span
+                              key={hex}
+                              className="h-3.5 w-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-[11px] font-medium text-slate-500">{preset.subtitle}</p>
+                      <p className="mt-1.5 text-[11px] text-slate-600 leading-relaxed">
+                        {preset.description}
+                      </p>
+                    </div>
+                    <span className="mt-3.5 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:gap-2 transition-all">
+                      Use Design <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       </main>

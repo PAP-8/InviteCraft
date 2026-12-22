@@ -10,7 +10,13 @@ export type ThemeId =
   | 'royal-wedding'
   | 'engagement-gala'
   | 'vibrant-birthday'
-  | 'classic-minimal';
+  | 'classic-minimal'
+  | 'emerald-botanical'
+  | 'midnight-soiree'
+  | 'sunset-terracotta'
+  | 'lavender-dream'
+  | 'ocean-breeze'
+  | 'rose-gold-luxe';
 
 export type FontPairingId =
   | 'royal-serif'

@@ -8,6 +8,7 @@ interface RsvpFormProps {
   primaryColor: string;
   accentColor: string;
   isPreview?: boolean;
+  isDark?: boolean;
 }
 
 const DIETARY_OPTIONS = [
@@ -25,7 +26,13 @@ const DIETARY_OPTIONS = [
  * with automatic offline localStorage fallback. Disabled writes in studio preview
  * mode show instant feedback without polluting guest response lists.
  */
-export function RsvpForm({ invite, primaryColor, accentColor, isPreview = false }: RsvpFormProps) {
+export function RsvpForm({
+  invite,
+  primaryColor,
+  accentColor,
+  isPreview = false,
+  isDark = false,
+}: RsvpFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -76,7 +83,7 @@ export function RsvpForm({ invite, primaryColor, accentColor, isPreview = false 
         className="rounded-3xl border p-6 sm:p-8 text-center animate-fade-up"
         style={{
           borderColor: `${accentColor}66`,
-          backgroundColor: 'rgba(255,255,255,0.85)',
+          backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.85)',
         }}
       >
         <div
@@ -117,7 +124,7 @@ export function RsvpForm({ invite, primaryColor, accentColor, isPreview = false 
       className="rounded-3xl border p-5 sm:p-7 space-y-4 text-left backdrop-blur-sm"
       style={{
         borderColor: `${accentColor}55`,
-        backgroundColor: 'rgba(255,255,255,0.82)',
+        backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.82)',
       }}
     >
       <div>
@@ -155,9 +162,17 @@ export function RsvpForm({ invite, primaryColor, accentColor, isPreview = false 
                 onClick={() => setStatus(option.id)}
                 className="min-h-[44px] rounded-xl border px-3 text-xs sm:text-sm font-semibold transition"
                 style={{
-                  backgroundColor: active ? primaryColor : 'rgba(255,255,255,0.9)',
-                  borderColor: active ? primaryColor : '#cbd5e1',
-                  color: active ? '#ffffff' : '#334155',
+                  backgroundColor: active
+                    ? primaryColor
+                    : isDark
+                      ? 'rgba(255,255,255,0.08)'
+                      : 'rgba(255,255,255,0.9)',
+                  borderColor: active
+                    ? primaryColor
+                    : isDark
+                      ? 'rgba(255,255,255,0.22)'
+                      : '#cbd5e1',
+                  color: active ? (isDark ? '#0F1117' : '#ffffff') : isDark ? '#F3EFE6' : '#334155',
                 }}
               >
                 {option.label}
@@ -250,8 +265,8 @@ export function RsvpForm({ invite, primaryColor, accentColor, isPreview = false 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-60"
-        style={{ backgroundColor: primaryColor }}
+        className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold shadow-sm transition hover:opacity-90 disabled:opacity-60"
+        style={{ backgroundColor: primaryColor, color: isDark ? '#0F1117' : '#ffffff' }}
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
         {isPreview ? 'Test RSVP Submission' : 'Confirm RSVP'}
