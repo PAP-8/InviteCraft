@@ -203,21 +203,28 @@ export function HomePage() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3">
-          <Link to="/" className="flex items-center gap-2.5 min-w-0">
-            <img
-              src="/logo-mark.png"
-              alt="InviteCraft logo"
-              className="h-10 w-10 shrink-0 object-contain drop-shadow-sm"
-            />
-            <div className="min-w-0">
-              <span className="block text-base font-bold tracking-tight text-slate-900">
-                InviteCraft
-              </span>
-              <span className="hidden sm:block text-[11px] text-slate-500">
-                Digital Invitation Studio
-              </span>
-            </div>
-          </Link>
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <Link to="/" className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/logo-mark.png"
+                alt="InviteCraft logo"
+                className="h-10 w-10 shrink-0 object-contain drop-shadow-sm"
+              />
+              <div className="min-w-0">
+                <span className="block text-base font-bold tracking-tight text-slate-900">
+                  InviteCraft
+                </span>
+                <span className="block text-[10px] sm:text-[11px] text-slate-500 md:hidden truncate">
+                  &lt;/&gt; by Pushkar Patil
+                </span>
+                <span className="hidden md:block text-[11px] text-slate-500">
+                  Digital Invitation Studio
+                </span>
+              </div>
+            </Link>
+            <span className="hidden md:block h-6 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+            <BrandWatermark className="hidden md:inline-flex shrink-0" />
+          </div>
 
           <div className="flex items-center gap-2">
             <button
