@@ -182,8 +182,29 @@ export async function fetchInviteBySlug(
   return null;
 }
 
+/**
+ * Races a Firestore network call against a timeout so slow/offline connections
+ * never leave buttons stuck in a loading state forever.
+ */
+function withTimeout<T>(promise: Promise<T>, ms = 3500): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('Firestore request timed out.')), ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export async function deletePublishedInvite(
-  slug: string
+  slug: string,
+  status?: 'draft' | 'published'
 ): Promise<{ remoteDeleted: boolean }> {
   deleteLocalInvite(slug);
   // Clean up cached local RSVPs tied to the deleted invitation slug.
@@ -192,9 +213,13 @@ export async function deletePublishedInvite(
     delete allRsvps[slug];
     saveAllLocalRsvps(allRsvps);
   }
+  // Drafts only live in localStorage unless explicitly published, so skip remote delete.
+  if (status === 'draft') {
+    return { remoteDeleted: false };
+  }
   if (isFirebaseConfigured && db) {
     try {
-      await deleteDoc(doc(db, 'invitations', slug));
+      await withTimeout(deleteDoc(doc(db, 'invitations', slug)), 3500);
       return { remoteDeleted: true };
     } catch {
       return { remoteDeleted: false };

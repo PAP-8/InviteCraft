@@ -156,16 +156,22 @@ export function HomePage() {
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setDeleting(true);
     try {
-      const res = await deletePublishedInvite(deleteTarget.slug);
+      // Optimistically remove from the UI immediately so local deletion feels instant
+      // and never appears stuck waiting on a slow or unreachable Firestore server.
+      const resPromise = deletePublishedInvite(target.slug, target.status);
       setInvites(loadLocalInvites());
+      setDeleteTarget(null);
+      const res = await resPromise;
       notify(
         res.remoteDeleted
-          ? `"${deleteTarget.content.honorees}" deleted from cloud and device.`
-          : `"${deleteTarget.content.honorees}" deleted.`
+          ? `"${target.content.honorees}" deleted from cloud and device.`
+          : `"${target.content.honorees}" deleted.`
       );
-      setDeleteTarget(null);
+    } catch {
+      notify(`"${target.content.honorees}" removed from device.`);
     } finally {
       setDeleting(false);
     }
