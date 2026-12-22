@@ -35,7 +35,7 @@ export function createBlankInvite(
     updatedAt: now,
     content: {
       title: 'Join Us to Celebrate',
-      honorees: 'Your Names Here',
+      honorees: '',
       tagline: 'An unforgettable evening filled with joy, music, and warm company',
       description:
         'We would love for you to be part of this special milestone. Please check the details below and share your RSVP so we can prepare a warm welcome.',
