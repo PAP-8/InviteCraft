@@ -11,6 +11,7 @@ import {
   Eye,
   FileJson,
   FileText,
+  HelpCircle,
   Image as ImageIcon,
   LayoutTemplate,
   Link2,
@@ -675,6 +676,14 @@ export function StudioPage() {
 
           {/* Primary Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+            <Link
+              to="/help"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0"
+              title="Help & Support"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span className="hidden md:inline">Help</span>
+            </Link>
             <Link
               to={`/rsvp/${invite.slug}`}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0"

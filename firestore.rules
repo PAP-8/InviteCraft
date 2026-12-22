@@ -59,6 +59,22 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // User help queries submitted from /help (visible only to Admins)
+    match /supportQueries/{queryId} {
+      allow create: if request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 3
+        && request.resource.data.email.size() <= 160
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 1
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'open';
+
+      allow read, update, delete: if isAdmin();
+    }
+
     // Public invitations collection keyed by unique URL slug
     match /invitations/{slug} {
       // Only PUBLISHED invitations are visible to guests and other users.

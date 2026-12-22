@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CopyPlus,
   ExternalLink,
+  HelpCircle,
   Lock,
   Plus,
   RotateCcw,
@@ -273,6 +274,14 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/help"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              title="Help & Support"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span className="hidden md:inline">Help</span>
+            </Link>
             {isAdmin && (
               <Link
                 to="/admin"
@@ -806,6 +815,27 @@ export function HomePage() {
             InviteCraft — Built with React, Vite, Tailwind CSS &amp; Firebase. Works offline out of
             the box.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-slate-600">
+            <Link to="/help" className="hover:text-slate-900 underline underline-offset-2">
+              Help &amp; Support
+            </Link>
+            <span className="text-slate-300">•</span>
+            <a
+              href="mailto:pap280409@gmail.com"
+              className="hover:text-slate-900 underline underline-offset-2"
+            >
+              pap280409@gmail.com
+            </a>
+            <span className="text-slate-300">•</span>
+            <a
+              href="https://wa.me/918625823199"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-700 underline underline-offset-2"
+            >
+              WhatsApp: 8625823199
+            </a>
+          </div>
           <BrandWatermark className="mt-1" />
         </div>
       </footer>

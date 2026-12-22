@@ -10,6 +10,9 @@ import {
   LayoutDashboard,
   Loader2,
   Lock,
+  Mail,
+  MessageCircle,
+  MessageSquare,
   RefreshCw,
   Save,
   Search,
@@ -40,12 +43,17 @@ import {
   publishInvite,
   upsertLocalInvite,
 } from '../services/inviteService';
-import type { AppSettings, UserAccount } from '../types/admin';
+import {
+  deleteSupportQuery,
+  fetchSupportQueries,
+  updateSupportQueryStatus,
+} from '../services/supportService';
+import type { AppSettings, SupportQuery, UserAccount } from '../types/admin';
 import type { InviteConfig } from '../types/invite';
 import { formatEventDate } from '../utils/calendar';
 import { exportRsvpsToCsv } from '../utils/csv';
 
-type AdminTab = 'overview' | 'users' | 'invitations' | 'settings';
+type AdminTab = 'overview' | 'users' | 'invitations' | 'queries' | 'settings';
 
 /**
  * Protected Admin Panel (`/admin`).
@@ -60,6 +68,7 @@ export function AdminDashboardPage() {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [invites, setInvites] = useState<InviteConfig[]>([]);
+  const [queries, setQueries] = useState<SupportQuery[]>([]);
   const [rsvpCounts, setRsvpCounts] = useState<Record<string, { responses: number; guests: number }>>({});
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [dataSource, setDataSource] = useState<'firestore' | 'local'>('local');
@@ -69,6 +78,8 @@ export function AdminDashboardPage() {
   const [userFilter, setUserFilter] = useState<'all' | 'admins' | 'users' | 'blocked'>('all');
   const [inviteSearch, setInviteSearch] = useState('');
   const [inviteFilter, setInviteFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [querySearch, setQuerySearch] = useState('');
+  const [queryFilter, setQueryFilter] = useState<'all' | 'open' | 'resolved'>('all');
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
 
   const notify = (message: string, tone: 'success' | 'error' = 'success') => {
@@ -83,13 +94,15 @@ export function AdminDashboardPage() {
   const loadDashboard = async () => {
     setLoading(true);
     try {
-      const [userRes, inviteRes, loadedSettings] = await Promise.all([
+      const [userRes, inviteRes, loadedSettings, queryRes] = await Promise.all([
         fetchAllUsers(),
         fetchAllInvitesAdmin(),
         fetchAppSettings(),
+        fetchSupportQueries(),
       ]);
       setUsers(userRes.users);
       setInvites(inviteRes.invites);
+      setQueries(queryRes.queries);
       setDataSource(userRes.source === 'firestore' || inviteRes.source === 'firestore' ? 'firestore' : 'local');
       setSettings(loadedSettings);
 
@@ -162,6 +175,49 @@ export function AdminDashboardPage() {
       );
     });
   }, [invites, inviteSearch, inviteFilter]);
+
+  const openQueryCount = useMemo(
+    () => queries.filter((q) => q.status === 'open').length,
+    [queries]
+  );
+
+  const filteredQueries = useMemo(() => {
+    return queries.filter((q) => {
+      if (queryFilter !== 'all' && q.status !== queryFilter) return false;
+      if (!querySearch.trim()) return true;
+      const term = querySearch.toLowerCase();
+      return (
+        q.name.toLowerCase().includes(term) ||
+        q.email.toLowerCase().includes(term) ||
+        q.subject.toLowerCase().includes(term) ||
+        q.message.toLowerCase().includes(term)
+      );
+    });
+  }, [queries, querySearch, queryFilter]);
+
+  const handleToggleQueryStatus = async (q: SupportQuery) => {
+    const next = q.status === 'open' ? 'resolved' : 'open';
+    setBusyAction(q.id);
+    try {
+      await updateSupportQueryStatus(q.id, next);
+      setQueries((prev) => prev.map((item) => (item.id === q.id ? { ...item, status: next } : item)));
+      notify(`Marked query as ${next}.`);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteQuery = async (id: string) => {
+    if (!window.confirm('Delete this support query?')) return;
+    setBusyAction(id);
+    try {
+      setQueries((prev) => prev.filter((item) => item.id !== id));
+      await deleteSupportQuery(id);
+      notify('Support query deleted.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const handleToggleRole = async (account: UserAccount) => {
     const nextRole = account.role === 'admin' ? 'user' : 'admin';
@@ -368,6 +424,11 @@ export function AdminDashboardPage() {
               { id: 'overview', label: 'Overview', icon: LayoutDashboard },
               { id: 'users', label: `Users (${users.length})`, icon: Users },
               { id: 'invitations', label: `Invitations (${invites.length})`, icon: FileText },
+              {
+                id: 'queries',
+                label: openQueryCount > 0 ? `Queries (${openQueryCount} open)` : `Queries (${queries.length})`,
+                icon: MessageSquare,
+              },
               { id: 'settings', label: 'Settings', icon: Settings },
             ] as { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[]
           ).map((item) => {
@@ -740,6 +801,133 @@ export function AdminDashboardPage() {
                               type="button"
                               disabled={busyAction === inv.slug}
                               onClick={() => handleDeleteInvite(inv)}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 ml-auto"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ================= SUPPORT QUERIES TAB ================= */}
+            {tab === 'queries' && (
+              <div className="space-y-4 animate-fade-up">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={querySearch}
+                      onChange={(e) => setQuerySearch(e.target.value)}
+                      placeholder="Search queries by name, email, subject, or message..."
+                      className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm"
+                    />
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                    {(['all', 'open', 'resolved'] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setQueryFilter(f)}
+                        className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold capitalize shrink-0 transition ${
+                          queryFilter === f
+                            ? 'bg-slate-900 text-white'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredQueries.length === 0 ? (
+                  <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+                    No support queries found yet. Messages submitted from{' '}
+                    <Link to="/help" className="underline">
+                      /help
+                    </Link>{' '}
+                    appear here.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {filteredQueries.map((q) => {
+                      const cleanPhone = (q.phone ?? '').replace(/\D/g, '');
+                      const waReply =
+                        cleanPhone.length >= 10
+                          ? `https://wa.me/${cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone}?text=${encodeURIComponent(
+                              `Hi ${q.name}, replying to your InviteCraft query: "${q.subject}"`
+                            )}`
+                          : null;
+
+                      return (
+                        <article
+                          key={q.id}
+                          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <h3 className="text-base font-bold text-slate-900 break-words">
+                                {q.subject}
+                              </h3>
+                              <p className="mt-0.5 text-xs text-slate-600 break-all">
+                                {q.name} • {q.email}
+                                {q.phone ? ` • ${q.phone}` : ''}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-slate-400">
+                                {new Date(q.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                q.status === 'open'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {q.status}
+                            </span>
+                          </div>
+
+                          <p className="rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+                            {q.message}
+                          </p>
+
+                          <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                            <a
+                              href={`mailto:${q.email}?subject=${encodeURIComponent(`Re: ${q.subject}`)}`}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <Mail className="h-3.5 w-3.5" /> Reply Email
+                            </a>
+                            {waReply && (
+                              <a
+                                href={waReply}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busyAction === q.id}
+                              onClick={() => handleToggleQueryStatus(q)}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              {q.status === 'open' ? 'Mark Resolved' : 'Reopen'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAction === q.id}
+                              onClick={() => handleDeleteQuery(q.id)}
                               className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 ml-auto"
                             >
                               <Trash2 className="h-3.5 w-3.5" /> Delete
