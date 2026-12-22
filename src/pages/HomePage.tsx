@@ -30,16 +30,24 @@ import {
   resetSampleInvites,
   upsertLocalInvite,
 } from '../services/inviteService';
-import type { EventType, InviteConfig, ThemeId } from '../types/invite';
+import type { EventType, InviteConfig, LayoutId, ThemeId } from '../types/invite';
 import { formatEventDate } from '../utils/calendar';
 import { ensureUniqueSlug, generateId } from '../utils/slug';
 import { createBlankInvite, normalizeInviteConfig } from '../utils/validation';
 
+const INTERACTIVE_LAYOUT_IDS: LayoutId[] = [
+  'envelope-seal',
+  'curtain-reveal',
+  'gift-box-ribbon',
+  'passport-stamp',
+  'vinyl-record',
+];
+
 /**
  * InviteCraft Home Hub (`/`).
- * Lets hosts start a new invitation from any of the 4 theme presets, import a
- * JSON backup, manage pre-populated sample/saved invites, or jump straight into
- * the Builder Studio, Guest View, or RSVP Dashboard.
+ * Lets hosts start a new invitation from any of the 14 animated page layouts or
+ * 10 color/style presets, import a JSON backup, manage saved/sample invites, or
+ * jump straight into the Builder Studio, Guest View, or RSVP Dashboard.
  */
 export function HomePage() {
   const navigate = useNavigate();
@@ -50,6 +58,8 @@ export function HomePage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [designFilter, setDesignFilter] = useState<'all' | EventType>('all');
+  const [designView, setDesignView] = useState<'layouts' | 'palettes'>('layouts');
+  const [layoutFilter, setLayoutFilter] = useState<'all' | 'interactive' | 'editorial'>('all');
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -76,6 +86,22 @@ export function HomePage() {
       const fresh = createBlankInvite(themeId, eventType);
       const existingSlugs = invites.map((i) => i.slug);
       fresh.slug = ensureUniqueSlug(`${eventType}-invitation`, existingSlugs);
+      if (user) {
+        fresh.ownerUid = user.uid;
+        fresh.ownerEmail = user.email ?? undefined;
+      }
+      const next = upsertLocalInvite(fresh);
+      setInvites(next);
+      navigate(`/edit/${fresh.slug}`);
+    });
+  };
+
+  const handleCreateFromLayout = (layoutId: LayoutId) => {
+    requireGoogleAuth(() => {
+      const fresh = createBlankInvite('royal-wedding', 'wedding');
+      fresh.style.layoutId = layoutId;
+      const existingSlugs = invites.map((i) => i.slug);
+      fresh.slug = ensureUniqueSlug(`${layoutId}-invite`, existingSlugs);
       if (user) {
         fresh.ownerUid = user.uid;
         fresh.ownerEmail = user.email ?? undefined;
@@ -262,9 +288,11 @@ export function HomePage() {
                 Your Invitations
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                {isConfigured
-                  ? 'Synced locally with optional Cloud Firestore publishing.'
-                  : 'Running offline in localStorage Draft Mode with sample invites ready to test.'}
+                {user
+                  ? isConfigured
+                    ? `Signed in as ${user.email}. Click Edit in Studio to update or publish.`
+                    : 'Running offline in localStorage Draft Mode.'
+                  : 'Sign in with Google to create, edit, duplicate, or delete invitations. Guest Preview stays public.'}
               </p>
             </div>
             {invites.length === 0 && (
@@ -348,10 +376,20 @@ export function HomePage() {
 
                     <div className="flex flex-1 flex-col p-5 space-y-3">
                       <div className="min-w-0">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                          {preset.name}
-                        </p>
-                        <h3 className="mt-0.5 text-lg font-bold text-slate-900 break-words">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            {preset.name}
+                          </span>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-[11px] font-medium text-slate-600">
+                            {LAYOUT_OPTIONS.find(
+                              (l) =>
+                                l.id ===
+                                (item.style.layoutId ?? preset.style.layoutId ?? 'classic-centered')
+                            )?.name ?? 'Classic Framed'}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 text-lg font-bold text-slate-900 break-words">
                           {item.content.honorees}
                         </h3>
                         <p className="mt-1 text-xs text-slate-600">
@@ -415,110 +453,223 @@ export function HomePage() {
           )}
         </section>
 
-        {/* Theme Presets Gallery */}
+        {/* Design Gallery: Both all 14 Structural Page Layouts AND all 10 Color Presets */}
         <section className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                Choose Your Design ({THEME_LIST.length} Styles)
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Switch designs anytime without losing your text, schedule, or uploaded photos.
-              </p>
-            </div>
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              {THEME_FILTER_OPTIONS.map((opt) => (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                  Choose Your Design
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Pick any of the {LAYOUT_OPTIONS.length} animated page layouts or{' '}
+                  {THEME_LIST.length} color &amp; style presets — mix and match anytime.
+                </p>
+              </div>
+              <div className="inline-flex rounded-full border border-slate-300 bg-white p-1 self-start sm:self-auto">
                 <button
-                  key={opt.id}
                   type="button"
-                  onClick={() => setDesignFilter(opt.id)}
-                  className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold shrink-0 transition ${
-                    designFilter === opt.id
+                  onClick={() => setDesignView('layouts')}
+                  className={`min-h-[40px] rounded-full px-4 text-xs font-semibold transition ${
+                    designView === 'layouts'
                       ? 'bg-slate-900 text-white shadow-sm'
-                      : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {opt.label}
+                  Page Layouts ({LAYOUT_OPTIONS.length})
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-            {THEME_LIST.filter(
-              (preset) => designFilter === 'all' || preset.recommendedFor === designFilter
-            ).map((preset, idx) => {
-              const font = FONT_PAIRINGS[preset.style.fontPairing];
-              const pat = BACKGROUND_PATTERNS.find((p) => p.id === preset.style.pattern);
-              return (
                 <button
-                  key={preset.id}
                   type="button"
-                  style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
-                  onClick={() => handleCreateFromTheme(preset.id, preset.recommendedFor)}
-                  className="card-lift animate-fade-up group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm hover:border-slate-400"
+                  onClick={() => setDesignView('palettes')}
+                  className={`min-h-[40px] rounded-full px-4 text-xs font-semibold transition ${
+                    designView === 'palettes'
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  {/* Mini live invitation design preview */}
-                  <div
-                    className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden p-4 text-center"
-                    style={{
-                      backgroundColor: preset.style.backgroundColor,
-                      color: preset.style.textColor,
-                    }}
-                  >
-                    {pat?.className && (
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 ${pat.className}`}
-                        style={{
-                          color: preset.style.accentColor,
-                          opacity: Math.max(0.08, preset.style.overlayIntensity / 100),
-                        }}
-                      />
-                    )}
-                    <div className="relative z-10 w-full flex flex-col items-center gap-2 transition duration-300 group-hover:scale-[1.04]">
-                      <div className="rounded-xl bg-white/90 p-1.5 shadow-sm border border-black/5">
-                        <LayoutWireframe
-                          layoutId={preset.style.layoutId ?? 'classic-centered'}
-                          active
-                        />
-                      </div>
-                      <span
-                        className={`${font.headingClass} text-sm font-bold leading-none`}
-                        style={{ color: preset.style.primaryColor }}
-                      >
-                        {LAYOUT_OPTIONS.find((l) => l.id === preset.style.layoutId)?.name ??
-                          'Classic Framed'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <h3 className="text-sm font-bold text-slate-900">{preset.name}</h3>
-                        <div className="flex items-center gap-1 shrink-0">
-                          {preset.swatches.map((hex) => (
-                            <span
-                              key={hex}
-                              className="h-3.5 w-3.5 rounded-full border border-black/15"
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-500">{preset.subtitle}</p>
-                      <p className="mt-1.5 text-[11px] text-slate-600 leading-relaxed">
-                        {preset.description}
-                      </p>
-                    </div>
-                    <span className="mt-3.5 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:gap-2 transition-all">
-                      Use Design <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
+                  Color Presets ({THEME_LIST.length})
                 </button>
-              );
-            })}
+              </div>
+            </div>
+
+            {designView === 'layouts' ? (
+              <>
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                  {(
+                    [
+                      { id: 'all', label: `All Layouts (${LAYOUT_OPTIONS.length})` },
+                      {
+                        id: 'interactive',
+                        label: `Interactive Reveal (${INTERACTIVE_LAYOUT_IDS.length})`,
+                      },
+                      {
+                        id: 'editorial',
+                        label: `Classic & Editorial (${LAYOUT_OPTIONS.length - INTERACTIVE_LAYOUT_IDS.length})`,
+                      },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setLayoutFilter(opt.id)}
+                      className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold shrink-0 transition ${
+                        layoutFilter === opt.id
+                          ? 'bg-slate-900 text-white shadow-sm'
+                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {LAYOUT_OPTIONS.filter((layout) => {
+                    const isInteractive = INTERACTIVE_LAYOUT_IDS.includes(layout.id);
+                    if (layoutFilter === 'interactive') return isInteractive;
+                    if (layoutFilter === 'editorial') return !isInteractive;
+                    return true;
+                  }).map((layout, idx) => {
+                    const isInteractive = INTERACTIVE_LAYOUT_IDS.includes(layout.id);
+                    return (
+                      <button
+                        key={layout.id}
+                        type="button"
+                        style={{ animationDelay: `${Math.min(idx * 45, 320)}ms` }}
+                        onClick={() => handleCreateFromLayout(layout.id)}
+                        className="card-lift animate-fade-up group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm hover:border-slate-400"
+                      >
+                        <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center bg-slate-50 p-4 border-b border-slate-100">
+                          {isInteractive && (
+                            <span className="absolute top-3 right-3 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                              Interactive
+                            </span>
+                          )}
+                          <div className="rounded-2xl bg-white p-2.5 shadow-sm border border-slate-200/80 transition duration-300 group-hover:scale-105">
+                            <LayoutWireframe layoutId={layout.id} active />
+                          </div>
+                        </div>
+                        <div className="flex flex-1 flex-col justify-between p-4">
+                          <div>
+                            <h3 className="text-sm font-bold text-slate-900">{layout.name}</h3>
+                            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                              {layout.tagline}
+                            </p>
+                            <p className="mt-1.5 text-[11px] font-medium text-slate-400">
+                              Best for: {layout.bestFor}
+                            </p>
+                          </div>
+                          <span className="mt-3.5 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:gap-2 transition-all">
+                            {!user && <Lock className="h-3 w-3 opacity-70" />}
+                            Use Layout <ArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                  {THEME_FILTER_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDesignFilter(opt.id)}
+                      className={`min-h-[40px] rounded-full px-3.5 text-xs font-semibold shrink-0 transition ${
+                        designFilter === opt.id
+                          ? 'bg-slate-900 text-white shadow-sm'
+                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {THEME_LIST.filter(
+                    (preset) => designFilter === 'all' || preset.recommendedFor === designFilter
+                  ).map((preset, idx) => {
+                    const font = FONT_PAIRINGS[preset.style.fontPairing];
+                    const pat = BACKGROUND_PATTERNS.find((p) => p.id === preset.style.pattern);
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
+                        onClick={() => handleCreateFromTheme(preset.id, preset.recommendedFor)}
+                        className="card-lift animate-fade-up group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm hover:border-slate-400"
+                      >
+                        <div
+                          className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden p-4 text-center"
+                          style={{
+                            backgroundColor: preset.style.backgroundColor,
+                            color: preset.style.textColor,
+                          }}
+                        >
+                          {pat?.className && (
+                            <div
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute inset-0 ${pat.className}`}
+                              style={{
+                                color: preset.style.accentColor,
+                                opacity: Math.max(0.08, preset.style.overlayIntensity / 100),
+                              }}
+                            />
+                          )}
+                          <div className="relative z-10 w-full flex flex-col items-center gap-2 transition duration-300 group-hover:scale-[1.04]">
+                            <div className="rounded-xl bg-white/90 p-1.5 shadow-sm border border-black/5">
+                              <LayoutWireframe
+                                layoutId={preset.style.layoutId ?? 'classic-centered'}
+                                active
+                              />
+                            </div>
+                            <span
+                              className={`${font.headingClass} text-sm font-bold leading-none`}
+                              style={{ color: preset.style.primaryColor }}
+                            >
+                              {LAYOUT_OPTIONS.find((l) => l.id === preset.style.layoutId)?.name ??
+                                'Classic Framed'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-1 flex-col justify-between p-4">
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <h3 className="text-sm font-bold text-slate-900 truncate">
+                                {preset.name}
+                              </h3>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {preset.swatches.map((hex) => (
+                                  <span
+                                    key={hex}
+                                    className="h-3.5 w-3.5 rounded-full border border-black/15"
+                                    style={{ backgroundColor: hex }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                            <p className="text-[11px] font-medium text-slate-500">
+                              {preset.subtitle}
+                            </p>
+                            <p className="mt-1.5 text-[11px] text-slate-600 leading-relaxed">
+                              {preset.description}
+                            </p>
+                          </div>
+                          <span className="mt-3.5 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:gap-2 transition-all">
+                            {!user && <Lock className="h-3 w-3 opacity-70" />}
+                            Use Preset <ArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
         </section>
       </main>
