@@ -57,6 +57,8 @@ export function HomePage() {
   const [invites, setInvites] = useState<InviteConfig[]>(() => loadLocalInvites());
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InviteConfig | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [designFilter, setDesignFilter] = useState<'all' | EventType>('all');
   const [designView, setDesignView] = useState<'layouts' | 'palettes'>('layouts');
   const [layoutFilter, setLayoutFilter] = useState<'all' | 'interactive' | 'editorial'>('all');
@@ -65,6 +67,16 @@ export function HomePage() {
   useEffect(() => {
     document.title = 'InviteCraft — Digital Invitation Studio';
   }, []);
+
+  // Allow Escape to cancel the delete confirmation modal.
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deleting) setDeleteTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deleteTarget, deleting]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -137,13 +149,25 @@ export function HomePage() {
     });
   };
 
-  const handleDelete = async (slug: string) => {
-    requireGoogleAuth(async () => {
-      if (!window.confirm(`Delete invitation "/i/${slug}"? This cannot be undone.`)) return;
-      await deletePublishedInvite(slug);
+  const requestDelete = (invite: InviteConfig) => {
+    requireGoogleAuth(() => setDeleteTarget(invite));
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await deletePublishedInvite(deleteTarget.slug);
       setInvites(loadLocalInvites());
-      notify('Invitation deleted.');
-    });
+      notify(
+        res.remoteDeleted
+          ? `"${deleteTarget.content.honorees}" deleted from cloud and device.`
+          : `"${deleteTarget.content.honorees}" deleted.`
+      );
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -424,31 +448,33 @@ export function HomePage() {
                         </Link>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <Link
                           to={`/rsvp/${item.slug}`}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                         >
                           <Users className="h-3.5 w-3.5" /> RSVPs
                         </Link>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleDuplicate(item)}
                             title="Duplicate invitation"
                             aria-label={`Duplicate ${item.content.honorees}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
                           >
-                            <CopyPlus className="h-4 w-4" />
+                            <CopyPlus className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Copy</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDelete(item.slug)}
+                            onClick={() => requestDelete(item)}
                             title="Delete invitation"
                             aria-label={`Delete ${item.content.honorees}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Delete</span>
                           </button>
                         </div>
                       </div>
@@ -707,6 +733,58 @@ export function HomePage() {
           if (action) action();
         }}
       />
+
+      {/* In-App Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-invite-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-fade-in"
+          onClick={() => !deleting && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-scale-in space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+              <Trash2 className="h-6 w-6" />
+            </div>
+            <div className="text-center">
+              <h2 id="delete-invite-title" className="text-lg font-bold text-slate-900">
+                Delete Invitation?
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600 leading-relaxed break-words">
+                Are you sure you want to delete{' '}
+                <strong>{deleteTarget.content.honorees}</strong> (
+                <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">
+                  /i/{deleteTarget.slug}
+                </code>
+                )? This will remove it from your device
+                {deleteTarget.status === 'published' ? ' and cloud database' : ''}.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="min-h-[44px] rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="min-h-[44px] rounded-xl bg-rose-600 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div

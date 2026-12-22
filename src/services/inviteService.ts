@@ -182,15 +182,25 @@ export async function fetchInviteBySlug(
   return null;
 }
 
-export async function deletePublishedInvite(slug: string): Promise<void> {
+export async function deletePublishedInvite(
+  slug: string
+): Promise<{ remoteDeleted: boolean }> {
   deleteLocalInvite(slug);
+  // Clean up cached local RSVPs tied to the deleted invitation slug.
+  const allRsvps = loadAllLocalRsvps();
+  if (slug in allRsvps) {
+    delete allRsvps[slug];
+    saveAllLocalRsvps(allRsvps);
+  }
   if (isFirebaseConfigured && db) {
     try {
       await deleteDoc(doc(db, 'invitations', slug));
+      return { remoteDeleted: true };
     } catch {
-      // Local removal already completed; surface remote error only if needed.
+      return { remoteDeleted: false };
     }
   }
+  return { remoteDeleted: false };
 }
 
 /**
