@@ -5,9 +5,35 @@ import { db, isFirebaseConfigured } from './firebase';
 
 export const SUPPORT_EMAIL = 'pap280409@gmail.com';
 export const SUPPORT_WHATSAPP_NUMBER = '8625823199';
-export const SUPPORT_WHATSAPP_LINK =
-  'https://wa.me/918625823199?text=' +
-  encodeURIComponent('Hi InviteCraft Support! I have a question regarding my invitation.');
+export const DEFAULT_WHATSAPP_GREETING =
+  'Hi InviteCraft Support! I have a question regarding my invitation.';
+
+/**
+ * Converts a stored phone number into a valid `https://wa.me/...` URL.
+ * Automatically prepends India's country code (`91`) when a bare 10-digit
+ * number is entered so admins can type either `8625823199` or `+91 8625823199`.
+ */
+export function buildSupportWhatsAppLink(
+  rawNumber: string,
+  message = DEFAULT_WHATSAPP_GREETING
+): string {
+  const digits = rawNumber.replace(/\D/g, '');
+  const normalized = digits.length === 10 ? `91${digits}` : digits || `91${SUPPORT_WHATSAPP_NUMBER}`;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Formats a WhatsApp number for clean display (`+91 8625823199` for 10-digit numbers).
+ */
+export function formatSupportWhatsApp(rawNumber: string): string {
+  const trimmed = rawNumber.trim();
+  if (!trimmed) return `+91 ${SUPPORT_WHATSAPP_NUMBER}`;
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length === 10) return `+91 ${digits}`;
+  return trimmed.startsWith('+') ? trimmed : `+${digits || SUPPORT_WHATSAPP_NUMBER}`;
+}
+
+export const SUPPORT_WHATSAPP_LINK = buildSupportWhatsAppLink(SUPPORT_WHATSAPP_NUMBER);
 
 const QUERIES_STORAGE_KEY = 'invitecraft:supportQueries:v1';
 

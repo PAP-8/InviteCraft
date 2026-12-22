@@ -13,11 +13,13 @@ import {
   Send,
 } from 'lucide-react';
 import { BrandWatermark } from '../components/BrandWatermark';
+import { fetchAppSettings } from '../services/adminService';
 import { useAuth } from '../services/AuthContext';
 import {
   SUPPORT_EMAIL,
-  SUPPORT_WHATSAPP_LINK,
   SUPPORT_WHATSAPP_NUMBER,
+  buildSupportWhatsAppLink,
+  formatSupportWhatsApp,
   submitSupportQuery,
 } from '../services/supportService';
 
@@ -61,10 +63,21 @@ export function HelpPage() {
   const [error, setError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [supportEmail, setSupportEmail] = useState(SUPPORT_EMAIL);
+  const [supportWhatsApp, setSupportWhatsApp] = useState(SUPPORT_WHATSAPP_NUMBER);
 
   useEffect(() => {
     document.title = 'Help & Support — InviteCraft';
+    fetchAppSettings()
+      .then((settings) => {
+        if (settings.supportEmail?.trim()) setSupportEmail(settings.supportEmail.trim());
+        if (settings.supportWhatsApp?.trim()) setSupportWhatsApp(settings.supportWhatsApp.trim());
+      })
+      .catch(() => {});
   }, []);
+
+  const whatsappDisplay = formatSupportWhatsApp(supportWhatsApp);
+  const whatsappLink = buildSupportWhatsAppLink(supportWhatsApp);
 
   useEffect(() => {
     if (user?.displayName && !name) setName(user.displayName);
@@ -73,7 +86,7 @@ export function HelpPage() {
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      await navigator.clipboard.writeText(supportEmail);
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
@@ -161,14 +174,14 @@ export function HelpPage() {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Email Support</h3>
-              <p className="mt-1 text-sm font-mono text-slate-700 break-all">{SUPPORT_EMAIL}</p>
+              <p className="mt-1 text-sm font-mono text-slate-700 break-all">{supportEmail}</p>
               <p className="mt-1 text-xs text-slate-500">
                 Best for detailed questions, feedback, or feature requests.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('InviteCraft Help Request')}`}
+                href={`mailto:${supportEmail}?subject=${encodeURIComponent('InviteCraft Help Request')}`}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800"
               >
                 <Mail className="h-4 w-4" /> Send Email
@@ -195,14 +208,14 @@ export function HelpPage() {
             <div>
               <h3 className="text-base font-bold text-slate-900">WhatsApp Support</h3>
               <p className="mt-1 text-sm font-mono font-semibold text-emerald-900">
-                +91 {SUPPORT_WHATSAPP_NUMBER}
+                {whatsappDisplay}
               </p>
               <p className="mt-1 text-xs text-slate-600">
                 Fastest way to get help with publishing, custom designs, or RSVPs.
               </p>
             </div>
             <a
-              href={SUPPORT_WHATSAPP_LINK}
+              href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-5 text-xs font-semibold text-white hover:bg-emerald-700 transition"

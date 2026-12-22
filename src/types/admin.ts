@@ -25,6 +25,10 @@ export interface AppSettings {
   maintenanceMode: boolean;
   /** Allows new users to create invitations (admins are always allowed). */
   allowNewInvitations: boolean;
+  /** Public support email displayed on Help & Support and site footer. */
+  supportEmail: string;
+  /** Public WhatsApp support number displayed on Help & Support and site footer. */
+  supportWhatsApp: string;
   updatedAt: string;
   updatedBy?: string;
 }

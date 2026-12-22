@@ -44,6 +44,8 @@ import {
   upsertLocalInvite,
 } from '../services/inviteService';
 import {
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP_NUMBER,
   deleteSupportQuery,
   fetchSupportQueries,
   updateSupportQueryStatus,
@@ -295,6 +297,8 @@ export function AdminDashboardPage() {
           announcementMessage: settings.announcementMessage.trim(),
           maintenanceMode: settings.maintenanceMode,
           allowNewInvitations: settings.allowNewInvitations,
+          supportEmail: settings.supportEmail.trim() || SUPPORT_EMAIL,
+          supportWhatsApp: settings.supportWhatsApp.trim() || SUPPORT_WHATSAPP_NUMBER,
         },
         user?.email ?? undefined
       );
@@ -1027,6 +1031,56 @@ export function AdminDashboardPage() {
                     className="h-5 w-5 accent-amber-600 shrink-0"
                   />
                 </label>
+
+                {/* Support Contact Info */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Support Contact Info</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Updates Email Support and WhatsApp Support live on the Help &amp; Support page
+                      and Home footer.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        <Mail className="h-3.5 w-3.5 text-sky-600" />
+                        Email Support
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={settings.supportEmail}
+                        onChange={(e) =>
+                          setSettings((s) => ({ ...s, supportEmail: e.target.value }))
+                        }
+                        placeholder={SUPPORT_EMAIL}
+                        className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                        WhatsApp Support Number
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={settings.supportWhatsApp}
+                        onChange={(e) =>
+                          setSettings((s) => ({ ...s, supportWhatsApp: e.target.value }))
+                        }
+                        placeholder={SUPPORT_WHATSAPP_NUMBER}
+                        className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                      />
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Enter a 10-digit Indian number or include country code (e.g., +91 8625823199).
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
                 <button
                   type="submit"

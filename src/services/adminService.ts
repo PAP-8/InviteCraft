@@ -13,6 +13,7 @@ import { normalizeInviteConfig } from '../utils/validation';
 import { isDefaultAdminEmail } from './adminConfig';
 import { db, isFirebaseConfigured } from './firebase';
 import { loadLocalInvites } from './inviteService';
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_NUMBER } from './supportService';
 
 const USERS_STORAGE_KEY = 'invitecraft:users:v1';
 const SETTINGS_STORAGE_KEY = 'invitecraft:settings:v1';
@@ -22,6 +23,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   announcementMessage: '',
   maintenanceMode: false,
   allowNewInvitations: true,
+  supportEmail: SUPPORT_EMAIL,
+  supportWhatsApp: SUPPORT_WHATSAPP_NUMBER,
   updatedAt: new Date().toISOString(),
 };
 
@@ -231,7 +234,13 @@ export function loadLocalAppSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_APP_SETTINGS;
-    return { ...DEFAULT_APP_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) };
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return {
+      ...DEFAULT_APP_SETTINGS,
+      ...parsed,
+      supportEmail: parsed.supportEmail?.trim() || SUPPORT_EMAIL,
+      supportWhatsApp: parsed.supportWhatsApp?.trim() || SUPPORT_WHATSAPP_NUMBER,
+    };
   } catch {
     return DEFAULT_APP_SETTINGS;
   }
@@ -243,7 +252,13 @@ export async function fetchAppSettings(): Promise<AppSettings> {
     try {
       const snap = await withTimeout(getDoc(doc(db, 'appConfig', 'settings')), 3500);
       if (snap.exists()) {
-        const merged = { ...DEFAULT_APP_SETTINGS, ...(snap.data() as Partial<AppSettings>) };
+        const remote = snap.data() as Partial<AppSettings>;
+        const merged: AppSettings = {
+          ...DEFAULT_APP_SETTINGS,
+          ...remote,
+          supportEmail: remote.supportEmail?.trim() || SUPPORT_EMAIL,
+          supportWhatsApp: remote.supportWhatsApp?.trim() || SUPPORT_WHATSAPP_NUMBER,
+        };
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
         return merged;
       }

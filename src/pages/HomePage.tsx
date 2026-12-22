@@ -28,6 +28,11 @@ import {
 } from '../data/themes';
 import { fetchAppSettings } from '../services/adminService';
 import { useAuth } from '../services/AuthContext';
+import {
+  SUPPORT_EMAIL,
+  SUPPORT_WHATSAPP_NUMBER,
+  buildSupportWhatsAppLink,
+} from '../services/supportService';
 import type { AppSettings } from '../types/admin';
 import {
   deletePublishedInvite,
@@ -821,19 +826,19 @@ export function HomePage() {
             </Link>
             <span className="text-slate-300">•</span>
             <a
-              href="mailto:pap280409@gmail.com"
+              href={`mailto:${appSettings?.supportEmail || SUPPORT_EMAIL}`}
               className="hover:text-slate-900 underline underline-offset-2"
             >
-              pap280409@gmail.com
+              {appSettings?.supportEmail || SUPPORT_EMAIL}
             </a>
             <span className="text-slate-300">•</span>
             <a
-              href="https://wa.me/918625823199"
+              href={buildSupportWhatsAppLink(appSettings?.supportWhatsApp || SUPPORT_WHATSAPP_NUMBER)}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-emerald-700 underline underline-offset-2"
             >
-              WhatsApp: 8625823199
+              WhatsApp: {appSettings?.supportWhatsApp || SUPPORT_WHATSAPP_NUMBER}
             </a>
           </div>
           <BrandWatermark className="mt-1" />
