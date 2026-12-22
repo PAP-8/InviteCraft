@@ -1269,23 +1269,33 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   } grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-up anim-delay-300`}
                 >
                   <div
-                    className={`card-lift border p-5 sm:p-6 ${isMinimalGridLayout ? 'rounded-none' : 'rounded-2xl'}`}
+                    className={`card-lift relative overflow-hidden border border-t-4 p-5 sm:p-6 shadow-sm ${
+                      isMinimalGridLayout ? 'rounded-none' : 'rounded-2xl'
+                    }`}
                     style={{
-                      borderColor: `${style.accentColor}4D`,
-                      backgroundColor: cardSurfaceBg,
+                      borderColor: `${style.accentColor}70`,
+                      borderTopColor: style.primaryColor,
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${style.primaryColor}0A`,
                     }}
                   >
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]"
-                      style={{ color: style.primaryColor }}
-                    >
-                      <Clock className="h-4 w-4 shrink-0" />
-                      When
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: `${style.primaryColor}1C`, color: style.primaryColor }}
+                      >
+                        <Clock className="h-4 w-4" />
+                      </span>
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em]"
+                        style={{ backgroundColor: `${style.accentColor}26`, color: style.primaryColor }}
+                      >
+                        When
+                      </span>
                     </div>
-                    <p className={`${font.headingClass} mt-2.5 text-xl sm:text-2xl font-semibold break-words`}>
+                    <p className={`${font.headingClass} mt-3 text-xl sm:text-2xl font-bold break-words`}>
                       {dateDisplay}
                     </p>
-                    <p className="mt-1 text-sm opacity-75">
+                    <p className="mt-1 text-sm font-medium opacity-85">
                       {startTimeDisplay || 'Time to be announced'}
                       {endTimeDisplay ? ` – ${endTimeDisplay}` : ''}
                       {content.timezone ? ` (${content.timezone})` : ''}
@@ -1293,31 +1303,41 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   </div>
 
                   <div
-                    className={`card-lift border p-5 sm:p-6 ${isMinimalGridLayout ? 'rounded-none' : 'rounded-2xl'}`}
+                    className={`card-lift relative overflow-hidden border border-t-4 p-5 sm:p-6 shadow-sm ${
+                      isMinimalGridLayout ? 'rounded-none' : 'rounded-2xl'
+                    }`}
                     style={{
-                      borderColor: `${style.accentColor}4D`,
-                      backgroundColor: cardSurfaceBg,
+                      borderColor: `${style.accentColor}70`,
+                      borderTopColor: style.primaryColor,
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${style.primaryColor}0A`,
                     }}
                   >
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]"
-                      style={{ color: style.primaryColor }}
-                    >
-                      <MapPin className="h-4 w-4 shrink-0" />
-                      Where
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: `${style.primaryColor}1C`, color: style.primaryColor }}
+                      >
+                        <MapPin className="h-4 w-4" />
+                      </span>
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em]"
+                        style={{ backgroundColor: `${style.accentColor}26`, color: style.primaryColor }}
+                      >
+                        Where
+                      </span>
                     </div>
-                    <p className={`${font.headingClass} mt-2.5 text-xl sm:text-2xl font-semibold break-words`}>
+                    <p className={`${font.headingClass} mt-3 text-xl sm:text-2xl font-bold break-words`}>
                       {content.venueName || 'Venue to be announced'}
                     </p>
                     {content.address && (
-                      <p className="mt-1 text-sm opacity-75 break-words">{content.address}</p>
+                      <p className="mt-1 text-sm font-medium opacity-85 break-words">{content.address}</p>
                     )}
                     {mapsUrl && (
                       <a
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold underline underline-offset-4 break-all"
+                        className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold underline underline-offset-4 break-all"
                         style={{ color: style.primaryColor }}
                       >
                         Get Directions <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -1359,35 +1379,41 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                   <div className="relative mx-auto max-w-2xl space-y-4">
                     <span
                       aria-hidden="true"
-                      className="hidden sm:block absolute left-[110px] top-3 bottom-3 w-px"
+                      className="hidden sm:block absolute left-[124px] top-3 bottom-3 w-[2px]"
                       style={{ backgroundColor: `${style.accentColor}66` }}
                     />
                     {sections.schedule.map((item, idx) => (
                       <div
                         key={item.id}
                         style={{
-                          borderColor: `${style.accentColor}40`,
-                          backgroundColor: cardSurfaceBg,
+                          borderColor: `${style.accentColor}66`,
+                          borderLeftColor: style.primaryColor,
+                          backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : cardSurfaceBg,
                           animationDelay: `${Math.min(idx * 90, 450)}ms`,
                         }}
-                        className="card-lift animate-fade-up grid grid-cols-1 sm:grid-cols-[100px_1fr] gap-2 sm:gap-6 rounded-2xl border p-4 sm:p-5"
+                        className="card-lift animate-fade-up grid grid-cols-1 sm:grid-cols-[114px_1fr] gap-2.5 sm:gap-6 rounded-2xl border border-l-4 p-4 sm:p-5 shadow-sm items-start"
                       >
-                        <div
-                          className="text-xs sm:text-sm font-bold uppercase tracking-wider sm:text-right pt-0.5"
-                          style={{ color: style.primaryColor }}
-                        >
-                          {item.time || 'TBD'}
+                        <div className="sm:text-right">
+                          <span
+                            className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
+                            style={{
+                              backgroundColor: `${style.primaryColor}1A`,
+                              color: style.primaryColor,
+                            }}
+                          >
+                            {item.time || 'TBD'}
+                          </span>
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-base font-semibold break-words">{item.title}</h3>
+                          <h3 className="text-base font-bold break-words">{item.title}</h3>
                           {item.location && (
-                            <p className="mt-0.5 text-xs font-medium opacity-70 flex items-center gap-1 break-words">
-                              <MapPin className="h-3 w-3 shrink-0" />
+                            <p className="mt-1 text-xs font-semibold opacity-80 flex items-center gap-1 break-words">
+                              <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: style.primaryColor }} />
                               {item.location}
                             </p>
                           )}
                           {item.note && (
-                            <p className="mt-1.5 text-sm opacity-75 break-words">{item.note}</p>
+                            <p className="mt-1.5 text-sm opacity-80 break-words">{item.note}</p>
                           )}
                         </div>
                       </div>
@@ -1405,20 +1431,32 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                 >
                   {sections.showDressCode && (
                     <div
-                      className="card-lift animate-fade-up rounded-2xl border p-6 text-center"
-                      style={{ borderColor: `${style.accentColor}4D`, backgroundColor: cardSurfaceBg }}
+                      className="card-lift animate-fade-up rounded-2xl border border-t-4 p-6 text-center shadow-sm"
+                      style={{
+                        borderColor: `${style.accentColor}70`,
+                        borderTopColor: style.primaryColor,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${style.primaryColor}0A`,
+                      }}
                     >
-                      <Palette
-                        className="mx-auto h-5 w-5 mb-2.5"
-                        style={{ color: style.primaryColor }}
-                      />
+                      <span
+                        className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: `${style.primaryColor}1C`, color: style.primaryColor }}
+                      >
+                        <Palette className="h-5 w-5" />
+                      </span>
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em]"
+                        style={{ backgroundColor: `${style.accentColor}26`, color: style.primaryColor }}
+                      >
+                        Dress Code
+                      </span>
                       <h3
-                        className={`${font.headingClass} text-2xl font-semibold`}
+                        className={`${font.headingClass} mt-2.5 text-2xl font-bold`}
                         style={{ color: style.primaryColor }}
                       >
                         {sections.dressCode.title || 'Dress Code'}
                       </h3>
-                      <p className="mt-2 text-sm opacity-80 leading-relaxed break-words">
+                      <p className="mt-2 text-sm font-medium opacity-85 leading-relaxed break-words">
                         {sections.dressCode.description}
                       </p>
                     </div>
@@ -1426,17 +1464,32 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
 
                   {sections.showGiftNote && (
                     <div
-                      className="card-lift animate-fade-up anim-delay-150 rounded-2xl border p-6 text-center"
-                      style={{ borderColor: `${style.accentColor}4D`, backgroundColor: cardSurfaceBg }}
+                      className="card-lift animate-fade-up anim-delay-150 rounded-2xl border border-t-4 p-6 text-center shadow-sm"
+                      style={{
+                        borderColor: `${style.accentColor}70`,
+                        borderTopColor: style.primaryColor,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${style.primaryColor}0A`,
+                      }}
                     >
-                      <Gift className="mx-auto h-5 w-5 mb-2.5" style={{ color: style.primaryColor }} />
+                      <span
+                        className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: `${style.primaryColor}1C`, color: style.primaryColor }}
+                      >
+                        <Gift className="h-5 w-5" />
+                      </span>
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em]"
+                        style={{ backgroundColor: `${style.accentColor}26`, color: style.primaryColor }}
+                      >
+                        Gift Note
+                      </span>
                       <h3
-                        className={`${font.headingClass} text-2xl font-semibold`}
+                        className={`${font.headingClass} mt-2.5 text-2xl font-bold`}
                         style={{ color: style.primaryColor }}
                       >
                         {sections.giftNote.title || 'Gifts & Blessings'}
                       </h3>
-                      <p className="mt-2 text-sm opacity-80 leading-relaxed break-words">
+                      <p className="mt-2 text-sm font-medium opacity-85 leading-relaxed break-words">
                         {sections.giftNote.message}
                       </p>
                       {registryUrl && (
@@ -1444,7 +1497,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                           href={registryUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-5 text-xs font-semibold transition hover:opacity-80"
+                          className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-5 text-xs font-bold transition hover:scale-[1.03]"
                           style={{ borderColor: style.primaryColor, color: style.primaryColor }}
                         >
                           {sections.giftNote.registryLabel || 'View Registry'}
