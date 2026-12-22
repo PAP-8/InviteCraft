@@ -307,7 +307,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     {content.title || 'You Are Invited'}
                   </p>
                   <h1 className={`${font.headingClass} mt-2 text-[clamp(2.25rem,7vw,4.5rem)] font-semibold leading-[1.05] drop-shadow-sm break-words`}>
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} mt-2.5 text-[clamp(1.05rem,2.6vw,1.4rem)] italic text-white/90 break-words`}>
@@ -361,7 +361,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2rem,5.5vw,3.75rem)] font-bold leading-[1.04] tracking-tight break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className="mt-3 text-sm sm:text-base font-medium opacity-80 break-words">
@@ -447,7 +447,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                       className={`${font.headingClass} mt-1.5 text-[clamp(2rem,5.5vw,3.5rem)] font-bold leading-[1.06] break-words`}
                       style={{ color: style.primaryColor }}
                     >
-                      {content.honorees || 'Honoree Names'}
+                      {content.honorees}
                     </h1>
                     {content.tagline && (
                       <p className={`${font.headingClass} mt-2 text-lg italic opacity-85 break-words`}>
@@ -583,7 +583,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} mt-2 text-[clamp(2rem,5.5vw,3.75rem)] font-bold leading-[1.06] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className="mt-2.5 text-sm sm:text-base font-medium opacity-80 break-words">
@@ -710,7 +710,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} mt-1.5 text-[clamp(1.75rem,5vw,2.75rem)] font-bold leading-tight break-words`}
                     style={{ color: isDark ? '#0F172A' : style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} mt-2 text-base italic text-slate-600 break-words`}>
@@ -792,7 +792,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2.25rem,6vw,4.25rem)] font-bold leading-[1.02] tracking-tight break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} text-lg sm:text-xl italic opacity-85 break-words`}>
@@ -949,7 +949,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
@@ -1015,7 +1015,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} mt-1 text-[clamp(2rem,6vw,3.75rem)] font-bold leading-[1.06] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   <p className="mt-1 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] opacity-70">
                     {content.title || 'You Are Invited'}
@@ -1182,7 +1182,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
@@ -1305,7 +1305,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
@@ -1392,7 +1392,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
 
                     <div className="relative z-10 space-y-2">
                       <p className={`${font.headingClass} text-xl font-semibold leading-tight`}>
-                        {content.honorees || 'Honoree Names'}
+                        {content.honorees}
                       </p>
                       <span
                         className="inline-flex min-h-[40px] items-center rounded-full px-5 text-[11px] font-bold uppercase tracking-[0.22em] shadow-md transition group-hover:scale-105"
@@ -1435,7 +1435,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
@@ -1519,7 +1519,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                       </span>
                       <div className="min-w-0">
                         <p className={`${font.headingClass} text-[clamp(1rem,4.5vw,1.5rem)] font-bold leading-tight break-words line-clamp-3`}>
-                          {content.honorees || 'Honorees'}
+                          {content.honorees}
                         </p>
                         <p className="mt-1 text-[10px] sm:text-[11px] opacity-80">
                           {monthShort} {dayNum} {yearNum}
@@ -1560,7 +1560,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                     className={`${font.headingClass} text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] break-words`}
                     style={{ color: style.primaryColor }}
                   >
-                    {content.honorees || 'Honoree Names'}
+                    {content.honorees}
                   </h1>
                   {content.tagline && (
                     <p className={`${font.headingClass} text-lg italic opacity-85 break-words`}>
@@ -1692,7 +1692,7 @@ export function InvitationView({ invite, isPreview = false, className = '' }: In
                       className={`${font.headingClass} mt-3 text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.08] tracking-tight break-words animate-fade-up anim-delay-150`}
                       style={{ color: style.primaryColor }}
                     >
-                      {content.honorees || 'Honoree Names'}
+                      {content.honorees}
                     </h1>
 
                     {content.tagline && (

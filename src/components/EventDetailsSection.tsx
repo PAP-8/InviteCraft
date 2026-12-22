@@ -75,7 +75,7 @@ export function EventDetailsSection({
               className={`${headingClass} text-[clamp(1.5rem,4vw,2.1rem)] font-bold leading-tight break-words`}
               style={{ color: primaryColor }}
             >
-              {details.groomName || 'Groom Name'}
+              {details.groomName}
             </p>
             {details.groomParents && (
               <p className="text-xs sm:text-sm opacity-80 leading-relaxed break-words">
@@ -112,7 +112,7 @@ export function EventDetailsSection({
               className={`${headingClass} text-[clamp(1.5rem,4vw,2.1rem)] font-bold leading-tight break-words`}
               style={{ color: primaryColor }}
             >
-              {details.brideName || 'Bride Name'}
+              {details.brideName}
             </p>
             {details.brideParents && (
               <p className="text-xs sm:text-sm opacity-80 leading-relaxed break-words">
@@ -163,7 +163,7 @@ export function EventDetailsSection({
               className={`${headingClass} text-[clamp(1.4rem,3.8vw,2rem)] font-bold break-words`}
               style={{ color: primaryColor }}
             >
-              {details.partnerOneName || 'Partner One'}
+              {details.partnerOneName}
             </p>
             {details.partnerOneParents && (
               <p className="text-xs sm:text-sm opacity-80 break-words">{details.partnerOneParents}</p>
@@ -188,7 +188,7 @@ export function EventDetailsSection({
               className={`${headingClass} text-[clamp(1.4rem,3.8vw,2rem)] font-bold break-words`}
               style={{ color: primaryColor }}
             >
-              {details.partnerTwoName || 'Partner Two'}
+              {details.partnerTwoName}
             </p>
             {details.partnerTwoParents && (
               <p className="text-xs sm:text-sm opacity-80 break-words">{details.partnerTwoParents}</p>
