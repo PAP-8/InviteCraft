@@ -179,6 +179,65 @@ export async function publishInvite(
   return { invite: published, mode: 'firestore' };
 }
 
+export type SlugAvailabilityStatus =
+  | 'available'
+  | 'current'
+  | 'taken'
+  | 'invalid'
+  | 'unknown';
+
+/**
+ * Real-time availability check for custom `/i/:slug` URLs against both
+ * localStorage and Cloud Firestore. A `permission-denied` error from Firestore
+ * rules indicates another user's private draft already occupies that slug.
+ */
+export async function checkSlugAvailability(
+  rawSlug: string,
+  currentInviteId: string,
+  ownerUid?: string
+): Promise<{ status: SlugAvailabilityStatus; source: 'firestore' | 'local' }> {
+  const cleaned = rawSlug.trim().toLowerCase();
+  if (!cleaned || cleaned.length < 3 || !/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(cleaned)) {
+    return { status: 'invalid', source: 'local' };
+  }
+
+  const localConflict = loadLocalInvites().find(
+    (item) => item.slug === cleaned && item.id !== currentInviteId
+  );
+  if (localConflict) {
+    return { status: 'taken', source: 'local' };
+  }
+
+  if (!isFirebaseConfigured || !db) {
+    const isOwnLocal = loadLocalInvites().some(
+      (item) => item.slug === cleaned && item.id === currentInviteId
+    );
+    return { status: isOwnLocal ? 'current' : 'available', source: 'local' };
+  }
+
+  try {
+    const snap = await withTimeout(getDoc(doc(db, 'invitations', cleaned)), 3500);
+    if (!snap.exists()) {
+      return { status: 'available', source: 'firestore' };
+    }
+    const existing = snap.data() as Partial<InviteConfig>;
+    if (
+      existing.id === currentInviteId ||
+      (ownerUid && existing.ownerUid === ownerUid && existing.id === currentInviteId)
+    ) {
+      return { status: 'current', source: 'firestore' };
+    }
+    return { status: 'taken', source: 'firestore' };
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'permission-denied') {
+      // Rules hide private drafts belonging to other users — treat as taken so we never collide.
+      return { status: 'taken', source: 'firestore' };
+    }
+    return { status: 'unknown', source: 'local' };
+  }
+}
+
 /**
  * Fetches invitations owned by a specific signed-in user (merging Cloud
  * Firestore + localStorage drafts) and strictly excludes pre-seeded demo

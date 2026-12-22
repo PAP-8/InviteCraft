@@ -48,11 +48,13 @@ import { useAuth } from '../services/AuthContext';
 import type { AppSettings } from '../types/admin';
 import { isFirebaseConfigured } from '../services/firebase';
 import {
+  checkSlugAvailability,
   fetchInviteBySlug,
   loadLocalInvites,
   publishInvite,
   uploadInviteImage,
   upsertLocalInvite,
+  type SlugAvailabilityStatus,
 } from '../services/inviteService';
 import type {
   BackgroundPatternId,
@@ -130,6 +132,7 @@ export function StudioPage() {
   const [device, setDevice] = useState<PreviewDevice>('desktop');
   const [designFilter, setDesignFilter] = useState<'all' | EventType>('all');
   const [slugInput, setSlugInput] = useState('');
+  const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | SlugAvailabilityStatus>('idle');
   const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [publishShareInfo, setPublishShareInfo] = useState<{
@@ -153,6 +156,29 @@ export function StudioPage() {
   useEffect(() => {
     fetchAppSettings().then(setAppSettings).catch(() => {});
   }, []);
+
+  // Real-time debounced check against Firestore whenever the user edits their URL slug.
+  useEffect(() => {
+    const cleaned = slugify(slugInput);
+    if (!cleaned) {
+      setSlugStatus('invalid');
+      return;
+    }
+    if (cleaned.length < 3) {
+      setSlugStatus('invalid');
+      return;
+    }
+    setSlugStatus('checking');
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const res = await checkSlugAvailability(cleaned, invite.id, user?.uid);
+      if (active) setSlugStatus(res.status);
+    }, 400);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [slugInput, invite.id, user?.uid]);
 
   // Allow Escape to dismiss the Publish & Share modal.
   useEffect(() => {
@@ -646,7 +672,8 @@ export function StudioPage() {
             <button
               type="button"
               onClick={handlePublish}
-              disabled={publishing}
+              disabled={publishing || slugStatus === 'taken'}
+              title={slugStatus === 'taken' ? 'Choose a different URL slug before publishing' : undefined}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 shrink-0"
             >
               {publishing ? (
@@ -1598,7 +1625,15 @@ export function StudioPage() {
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                       Custom URL Slug
                     </label>
-                    <div className="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
+                    <div
+                      className={`flex items-center rounded-xl border bg-white overflow-hidden transition ${
+                        slugStatus === 'taken' || slugStatus === 'invalid'
+                          ? 'border-rose-400 ring-1 ring-rose-300'
+                          : slugStatus === 'available' || slugStatus === 'current'
+                            ? 'border-emerald-400 ring-1 ring-emerald-200'
+                            : 'border-slate-300'
+                      }`}
+                    >
                       <span className="bg-slate-100 px-2.5 py-2.5 text-xs font-medium text-slate-500 border-r border-slate-200">
                         /i/
                       </span>
@@ -1610,7 +1645,55 @@ export function StudioPage() {
                         className="w-full min-h-[44px] px-2.5 text-sm font-medium focus:outline-none"
                       />
                     </div>
-                    <p className="mt-1.5 text-[11px] text-slate-500">
+
+                    {/* Live Firestore Slug Availability Indicator */}
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 min-h-[20px]">
+                      {slugStatus === 'checking' && (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                          <Loader2 className="h-3 w-3 animate-spin" /> Checking availability...
+                        </span>
+                      )}
+                      {slugStatus === 'available' && (
+                        <span className="text-[11px] font-semibold text-emerald-700">
+                          ✓ Available
+                        </span>
+                      )}
+                      {slugStatus === 'current' && (
+                        <span className="text-[11px] font-semibold text-emerald-700">
+                          ✓ Available (your current URL)
+                        </span>
+                      )}
+                      {slugStatus === 'taken' && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                          <span className="text-[11px] font-semibold text-rose-600">
+                            ✕ Already taken — choose another slug
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSlugInput(
+                                generateUniqueSlug(slugInput || invite.eventType, loadLocalInvites().map((i) => i.slug))
+                              )
+                            }
+                            className="text-[11px] font-bold text-slate-800 underline underline-offset-2 hover:text-slate-950"
+                          >
+                            Suggest unique
+                          </button>
+                        </div>
+                      )}
+                      {slugStatus === 'invalid' && (
+                        <span className="text-[11px] font-medium text-rose-600">
+                          Use at least 3 letters or numbers
+                        </span>
+                      )}
+                      {slugStatus === 'unknown' && (
+                        <span className="text-[11px] font-medium text-amber-700">
+                          Could not verify online — will check when publishing
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="mt-1 text-[11px] text-slate-500">
                       Guest link:{' '}
                       <code className="rounded bg-white px-1 py-0.5 text-[10px] break-all">
                         /i/{slugify(slugInput) || invite.slug}
